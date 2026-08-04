@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Puzzle — MediaPipe Hand Tracking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ANIMATED BACKGROUND -->
+  <div class="bg-gradient"></div>
+  <div class="bg-orbs" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+    <span class="orb orb-4"></span>
+  </div>
+
+  <!-- ═══════ LANDING SCREEN ═══════ -->
+  <section id="landing-screen" class="screen active">
+    <div class="landing-content">
+      <div class="logo-badge">
+        <span class="badge-dot"></span>
+        Hand Tracking Powered
+      </div>
+
+      <h1 class="hero-title">
+        <span class="word w1">Mini</span>
+        <span class="word w2">Puzzle</span>
+        <span class="word w3 gradient-text">Game</span>
+      </h1>
+
+      <p class="hero-sub">
+        Susun potongan puzzle dengan mouse — atau gunakan <b>jari tangan</b> via webcam (MediaPipe).
+        Tantang kecepatanmu selesaikan puzzle 4×4!
+      </p>
+
+      <div class="hero-actions">
+        <button id="btn-start" class="btn btn-primary">
+          <span class="btn-label">Mulai Main</span>
+          <span class="btn-icon">→</span>
+        </button>
+        <button id="btn-upload-landing" class="btn btn-ghost">
+          <span class="btn-label">Upload Gambar</span>
+        </button>
+        <input type="file" id="file-input-landing" accept="image/*" hidden />
+      </div>
+
+      <div class="hero-features">
+        <div class="feature">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>
+          </div>
+          <div class="feature-text">Drag &amp; Drop</div>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v5m-2-5h4m-3 0v4m-4-3h8"/><path d="M10 18v-3a2 2 0 0 1 4 0v3"/></svg>
+          </div>
+          <div class="feature-text">Hand Gesture</div>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M20.4 14.5 16 10 4 20"/></svg>
+          </div>
+          <div class="feature-text">Gambar Bebas</div>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+          <div class="feature-text">Instant Play</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating decorative shapes -->
+    <div class="floaters" aria-hidden="true">
+      <div class="float-shape fp-1"></div>
+      <div class="float-shape fp-2"></div>
+      <div class="float-shape fp-3"></div>
+      <div class="float-shape fp-4"></div>
+      <div class="float-shape fp-5"></div>
+    </div>
+  </section>
+
+  <!-- ═══════ GAME SCREEN ═══════ -->
+  <section id="game-screen" class="screen">
+    <header class="topbar">
+      <button id="btn-back" class="icon-btn" title="Kembali">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+      </button>
+      <div class="topbar-title">
+        <svg class="logo-mini" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.5 20.5L3.5 13.5a4.95 4.95 0 0 1 7-7l7 7a4.95 4.95 0 0 1-7 7z"/>
+          <path d="M8.5 8.5l7 7"/>
+        </svg>
+        Mini Puzzle
+      </div>
+      <div class="topbar-stats">
+        <div class="stat">
+          <div class="stat-label">Waktu</div>
+          <div id="stat-time" class="stat-value">00:00</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Progress</div>
+          <div id="stat-progress" class="stat-value">0 / 16</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-hand" class="icon-btn" title="Aktifkan Hand Tracking">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M9 11.75A1.25 1.25 0 0 0 7.75 13a1.25 1.25 0 0 0 2.5 0A1.25 1.25 0 0 0 9 11.75m6 0A1.25 1.25 0 0 0 13.75 13a1.25 1.25 0 0 0 2.5 0 1.25 1.25 0 0 0-1.25-1.25M12 2A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg>
+        </button>
+        <button id="btn-shuffle" class="icon-btn" title="Shuffle">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M17 3h4v4h-2V6.42l-3.59 3.58-1.41-1.41L17.58 5H17V3M4 4h5.42l9.5 9.5-1.42 1.42-3.5-3.5L4 17v3l3-3 3 3 3-3 6.5 6.5 1.42-1.42L11.42 17.5 17 12l3 3V4h-4v3l-3-3H4z"/></svg>
+        </button>
+        <button id="btn-new" class="icon-btn" title="Gambar Baru">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 6V3L8 7l4 4V8a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7M8 12H6a7 7 0 0 0 7 7v3l4-4-4-4v3a5 5 0 0 1-5-5"/></svg>
+        </button>
+        <button id="btn-upload" class="icon-btn" title="Upload Gambar">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6m-1 7V3.5L18.5 9H13"/></svg>
+        </button>
+        <input type="file" id="file-input" accept="image/*" hidden />
+      </div>
+    </header>
+
+    <main class="game-area">
+      <!-- Puzzle Board -->
+      <div class="board-wrapper">
+        <div id="board" class="board">
+          <!-- slots generated by JS -->
+        </div>
+        <div class="board-glow"></div>
+      </div>
+
+      <!-- Reference thumbnail -->
+      <div class="reference">
+        <div class="reference-label">TARGET</div>
+        <canvas id="reference-canvas" width="140" height="140"></canvas>
+      </div>
+    </main>
+
+    <!-- Piece Tray -->
+    <aside id="tray" class="tray">
+      <!-- pieces generated by JS -->
+    </aside>
+
+    <footer class="hint-bar">
+      <span class="hint-key">Drag</span> dengan mouse ·
+      <span class="hint-key">Cubit</span> dengan jari (jika webcam aktif) ·
+      <span class="hint-key">S</span> shuffle ·
+      <span class="hint-key">N</span> gambar baru
+    </footer>
+
+    <!-- Webcam preview for hand tracking -->
+    <div id="webcam-panel" class="webcam-panel hidden">
+      <div class="webcam-frame">
+        <video id="webcam-video" autoplay playsinline muted></video>
+        <canvas id="webcam-canvas"></canvas>
+        <div class="webcam-overlay">
+          <div id="webcam-status" class="webcam-status">Mengaktifkan webcam…</div>
+          <div id="pinch-indicator" class="pinch-indicator"></div>
+        </div>
+      </div>
+      <button id="btn-close-webcam" class="btn btn-ghost btn-sm">Tutup Kamera</button>
+    </div>
+  </section>
+
+  <!-- ═══════ WIN MODAL ═══════ -->
+  <div id="win-modal" class="modal">
+    <div class="modal-card">
+      <div class="trophy">
+        <svg viewBox="0 0 24 24" width="72" height="72" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M8 21h8m-4-4v4m-5-8a5 5 0 0 1-5-5V4h14v4a5 5 0 0 1-5 5m-4 0H5m4 0v-2a2 2 0 0 1 2-2m8 2a2 2 0 0 0 2-2V4"/>
+          <circle cx="12" cy="9" r="2"/>
+        </svg>
+      </div>
+      <h2 class="modal-title">Puzzle Selesai!</h2>
+      <p class="modal-sub">Kamu berhasil menyusun semua potongan.</p>
+      <div class="modal-stats">
+        <div class="modal-stat">
+          <div class="modal-stat-label">Waktu</div>
+          <div id="final-time" class="modal-stat-value">00:00</div>
+        </div>
+        <div class="modal-stat">
+          <div class="modal-stat-label">Pieces</div>
+          <div class="modal-stat-value">16 / 16</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-play-again" class="btn btn-primary">
+          <span class="btn-label">Main Lagi</span>
+          <svg class="btn-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 4v6h6"/><path d="M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+        </button>
+        <button id="btn-home" class="btn btn-ghost">
+          <span class="btn-label">Ke Home</span>
+        </button>
+      </div>
+    </div>
+    <canvas id="confetti-canvas"></canvas>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast"></div>
+
+  <!-- MediaPipe (legacy solutions API) -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" crossorigin="anonymous"></script>
+
+  <script src="script.js"></script>
+</body>
+</html>

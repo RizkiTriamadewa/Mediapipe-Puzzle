@@ -1,6 +1,7 @@
 """
 Mini Puzzle Game - MediaPipe Hand Tracking
 Cubit (pinch) ibu jari + telunjuk untuk drag & drop potongan puzzle.
+[U] = upload gambar dari file | [C] = capture selfie kamera | [S] shuffle | [N] gambar baru | [Q] keluar
 """
 
 import cv2
@@ -10,6 +11,8 @@ import random
 import math
 import urllib.request
 import os
+import tkinter as tk
+from tkinter import filedialog
 
 # ─── CONFIG ────────────────────────────────────────────────────────────────────
 GRID        = 4          # NxN puzzle
@@ -22,7 +25,6 @@ PINCH_DIST  = 0.045      # threshold pinch (normalized)
 SNAP_DIST   = 40         # pixel snap ke slot yang benar
 IMG_URL     = "https://picsum.photos/560/560"
 IMG_PATH    = "puzzle_image.jpg"
-ROTATE_DIST = 80         # pixel jarak untuk trigger rotasi
 
 # ─── DOWNLOAD / LOAD GAMBAR ────────────────────────────────────────────────────
 def load_image():
@@ -37,6 +39,36 @@ def load_image():
             for x in range(560):
                 img[y, x] = [int(x/560*255), int(y/560*255), 128]
     return cv2.resize(img, (BOARD_SIZE, BOARD_SIZE))
+
+def upload_image():
+    """Buka file dialog, pilih gambar, simpan ke IMG_PATH, return image array atau None."""
+    root = tk.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+    path = filedialog.askopenfilename(
+        title="Pilih Gambar Puzzle",
+        filetypes=[("Image files", "*.jpg *.jpeg *.png *.bmp *.webp"), ("All files", "*.*")]
+    )
+    root.destroy()
+    if not path:
+        return None
+    img = cv2.imread(path)
+    if img is None:
+        return None
+    cv2.imwrite(IMG_PATH, img)
+    return cv2.resize(img, (BOARD_SIZE, BOARD_SIZE))
+
+def capture_image(frame):
+    """Simpan frame kamera saat ini sebagai gambar puzzle, return image array."""
+    # Crop bagian tengah frame menjadi kotak
+    h, w = frame.shape[:2]
+    side = min(h, w)
+    y0 = (h - side) // 2
+    x0 = (w - side) // 2
+    cropped = frame[y0:y0+side, x0:x0+side]
+    img = cv2.resize(cropped, (BOARD_SIZE, BOARD_SIZE))
+    cv2.imwrite(IMG_PATH, img)
+    return img
 
 # ─── PUZZLE STATE ──────────────────────────────────────────────────────────────
 class Puzzle:
@@ -92,8 +124,8 @@ class Puzzle:
             px, py = positions[i % len(positions)]
             piece["rect"]     = [px, py, self.cell, self.cell]
             piece["placed"]   = False
-            piece["rotation"] = random.choice([0, 90, 180, 270])
-            piece["rotated"]  = piece["rotation"] != 0
+            piece["rotation"] = 0
+            piece["rotated"]  = False
 
     def pick(self, fx, fy):
         """Coba ambil piece di posisi (fx, fy). Kembalikan True jika berhasil."""
@@ -114,19 +146,8 @@ class Puzzle:
         if self.holding is None:
             return
         p = self.pieces[self.holding]
-        old_x = p["rect"][0]
         p["rect"][0] = fx - self.offset[0]
         p["rect"][1] = fy - self.offset[1]
-
-        if p["placed"]:
-            return
-        dx = p["rect"][0] - old_x
-        if abs(dx) > ROTATE_DIST:
-            if dx > 0:
-                p["rotation"] = (p["rotation"] + 90) % 360
-            else:
-                p["rotation"] = (p["rotation"] - 90) % 360
-            p["rotated"] = p["rotation"] != 0
 
     def release(self):
         if self.holding is None:
@@ -260,6 +281,7 @@ def main():
 
             frame = cv2.flip(frame, 1)
             frame = cv2.resize(frame, (WIN_W, WIN_H))
+            raw_frame = frame.copy()  # simpan frame bersih untuk capture selfie
 
             # ── Mediapipe process ──
             rgb     = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -310,11 +332,10 @@ def main():
             # ── UI teks ──
             placed = sum(1 for p in puzzle.pieces if p["placed"])
             total  = len(puzzle.pieces)
-            rotated = sum(1 for p in puzzle.pieces if p["rotated"] and not p["placed"])
-            cv2.putText(frame, f"Puzzle: {placed}/{total}  Rotasi: {rotated}",
+            cv2.putText(frame, f"Puzzle: {placed}/{total}",
                         (10, WIN_H - 60), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255,255,255), 2)
             cv2.putText(frame,
-                        "CUBIT = drag | DRAG KIRI/KANAN = putar | [S] shuffle | [N] baru | [Q] keluar",
+                        "CUBIT = drag | [U] upload gambar | [C] selfie | [S] shuffle | [N] baru | [Q] keluar",
                         (10, WIN_H - 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200,200,200), 1)
 
             if puzzle.solved:
@@ -348,6 +369,16 @@ def main():
                     puzzle = Puzzle(image)
                 except Exception:
                     pass
+            elif key == ord('u'):
+                # upload gambar dari file
+                new_img = upload_image()
+                if new_img is not None:
+                    image  = new_img
+                    puzzle = Puzzle(image)
+            elif key == ord('c'):
+                # capture frame kamera sekarang jadi gambar puzzle
+                image  = capture_image(raw_frame)
+                puzzle = Puzzle(image)
 
     cap.release()
     cv2.destroyAllWindows()
