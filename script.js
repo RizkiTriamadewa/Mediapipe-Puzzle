@@ -599,83 +599,7 @@
     }
   }
 
-  // ─── WEBCAM DRAG & CORNER SNAP ─────────────────────────────────────
-  let isWebcamDragging = false;
-  let webcamDragOffset = { x: 0, y: 0 };
 
-  function setupWebcamDrag() {
-    webcamOverlay.onpointerdown = (e) => {
-      if (e.target.closest('#btn-close-webcam')) return;
-      isWebcamDragging = true;
-      webcamOverlay.classList.add('dragging');
-      const rect = webcamOverlay.getBoundingClientRect();
-      webcamDragOffset.x = e.clientX - rect.left;
-      webcamDragOffset.y = e.clientY - rect.top;
-      webcamOverlay.setPointerCapture?.(e.pointerId);
-
-      const onPointerMove = (ev) => {
-        if (!isWebcamDragging) return;
-        const x = clamp(ev.clientX - webcamDragOffset.x, 10, window.innerWidth - rect.width - 10);
-        const y = clamp(ev.clientY - webcamDragOffset.y, 10, window.innerHeight - rect.height - 10);
-        webcamOverlay.style.left = x + 'px';
-        webcamOverlay.style.top = y + 'px';
-        webcamOverlay.style.right = 'auto';
-        webcamOverlay.style.bottom = 'auto';
-      };
-
-      const onPointerUp = (ev) => {
-        if (!isWebcamDragging) return;
-        isWebcamDragging = false;
-        webcamOverlay.classList.remove('dragging');
-        window.removeEventListener('pointermove', onPointerMove);
-        window.removeEventListener('pointerup', onPointerUp);
-
-        // Snap to nearest corner
-        const rect = webcamOverlay.getBoundingClientRect();
-        const midX = window.innerWidth / 2;
-        const midY = window.innerHeight / 2;
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-
-        let corner = 'top-right';
-        if (cx < midX && cy < midY) corner = 'top-left';
-        else if (cx >= midX && cy < midY) corner = 'top-right';
-        else if (cx < midX && cy >= midY) corner = 'bottom-left';
-        else corner = 'bottom-right';
-
-        snapWebcamToCorner(corner);
-      };
-
-      window.addEventListener('pointermove', onPointerMove);
-      window.addEventListener('pointerup', onPointerUp);
-    };
-  }
-
-  function snapWebcamToCorner(corner) {
-    const margin = 16;
-    const rect = webcamOverlay.getBoundingClientRect();
-    const w = rect.width || 200;
-    const h = rect.height || 150;
-
-    webcamOverlay.style.left = 'auto';
-    webcamOverlay.style.right = 'auto';
-    webcamOverlay.style.top = 'auto';
-    webcamOverlay.style.bottom = 'auto';
-
-    if (corner === 'top-left') {
-      webcamOverlay.style.left = margin + 'px';
-      webcamOverlay.style.top = margin + 'px';
-    } else if (corner === 'top-right') {
-      webcamOverlay.style.right = margin + 'px';
-      webcamOverlay.style.top = margin + 'px';
-    } else if (corner === 'bottom-left') {
-      webcamOverlay.style.left = margin + 'px';
-      webcamOverlay.style.bottom = margin + 'px';
-    } else if (corner === 'bottom-right') {
-      webcamOverlay.style.right = margin + 'px';
-      webcamOverlay.style.bottom = margin + 'px';
-    }
-  }
   function resizeWebcam() {
     if (!webcamOverlay || webcamOverlay.classList.contains('hidden')) return;
     const rect = webcamOverlay.getBoundingClientRect();
@@ -722,8 +646,6 @@
     try {
       webcamStatus.textContent = 'Mengaktifkan webcam…';
       webcamOverlay.classList.remove('hidden');
-      setupWebcamDrag();
-      snapWebcamToCorner('top-right');
       resizeWebcam();
       window.addEventListener('resize', resizeWebcam);
       $('#btn-hand').classList.add('active');
