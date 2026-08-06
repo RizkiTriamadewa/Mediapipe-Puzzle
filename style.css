@@ -1036,9 +1036,11 @@ body.light-mode .webcam-status { background: rgba(0,0,0,0.5); }
 .pb-cam-area {
   flex: 1;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 4px 16px 16px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 16px;
   min-width: 0;
   background: #0d0d1a;
 }
@@ -1053,7 +1055,7 @@ body.light-mode .webcam-status { background: rgba(0,0,0,0.5); }
   overflow: hidden;
   border: 1.5px solid rgba(255,255,255,0.1);
   flex-shrink: 0;
-  align-self: flex-start;
+  align-self: center;
 }
 
 #pb-video { display: none; }
@@ -1068,6 +1070,19 @@ body.light-mode .webcam-status { background: rgba(0,0,0,0.5); }
   border-radius: var(--r-md);
 }
 #pb-hand-canvas { background: transparent; }
+
+.pb-toast-hint {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-dim);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 6px 14px;
+  border-radius: 100px;
+  backdrop-filter: blur(8px);
+  margin-bottom: 4px;
+}
+.pb-toast-hint b { color: var(--accent-3); }
 
 /* Preview area */
 .pb-preview-area {
@@ -1262,6 +1277,7 @@ body.light-mode .webcam-status { background: rgba(0,0,0,0.5); }
 @media (max-width: 700px) {
   .dashboard-cards { grid-template-columns: 1fr; }
   .pb-layout { flex-direction: column; }
+  .pb-cam-area { flex-direction: column; }
   .pb-cam-wrapper { width: 100%; height: 200px; }
   .pb-sidebar { width: 100%; border-left: none; border-top: 1px solid var(--border); }
 }

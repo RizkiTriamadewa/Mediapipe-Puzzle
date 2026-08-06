@@ -970,13 +970,10 @@
   // PHOTO BOOTH
 
   function pbResizeCanvas() {
-    const wrapper = $('#pb-cam-wrapper');
-    if (!wrapper) return;
-    const r = wrapper.getBoundingClientRect();
-    pbCanvas.width     = Math.round(r.width);
-    pbCanvas.height    = Math.round(r.height);
-    pbHandCanvas.width  = Math.round(r.width);
-    pbHandCanvas.height = Math.round(r.height);
+    pbCanvas.width     = 640;
+    pbCanvas.height    = 480;
+    pbHandCanvas.width  = 640;
+    pbHandCanvas.height = 480;
   }
 
   function pbCoverParams(vw, vh) {
@@ -1324,7 +1321,7 @@
 
     const flash = document.createElement('div');
     flash.className = 'pb-flash';
-    $('#pb-cam-wrapper').appendChild(flash);
+    $('#pb-preview-area').appendChild(flash);
     setTimeout(() => flash.remove(), 400);
 
     if (pbShots.length < needed) {

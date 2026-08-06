@@ -123,15 +123,18 @@
 
     <div class="pb-layout">
       <div class="pb-cam-area">
-        <div class="pb-cam-wrapper" id="pb-cam-wrapper">
+        <div class="pb-cam-wrapper" id="pb-cam-wrapper" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; overflow:hidden;">
           <video id="pb-video" autoplay playsinline muted></video>
           <canvas id="pb-canvas"></canvas>
           <canvas id="pb-hand-canvas"></canvas>
-          <div id="pb-status" class="webcam-status">Mengaktifkan webcam...</div>
         </div>
         <div class="pb-preview-area" id="pb-preview-area">
-          <div class="pb-preview-label">Preview Hasil</div>
+          <div id="pb-toast-hint" class="pb-toast-hint">
+            💡 <b>Tips:</b> Acungkan simbol ✌️ (V) untuk aktifkan efek blur &amp; audio
+          </div>
+          <div class="pb-preview-label">Preview Live Photostrip</div>
           <canvas id="pb-preview-canvas"></canvas>
+          <div id="pb-status" class="webcam-status" style="margin-top:6px">Mengaktifkan webcam...</div>
         </div>
       </div>
 
