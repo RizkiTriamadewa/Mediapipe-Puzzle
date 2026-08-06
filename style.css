@@ -565,9 +565,7 @@ html, body {
 .slot.placed { background: transparent; border-color: rgba(255,255,255,0.03); }
 
 .reference {
-  position: absolute;
-  top: 0;
-  right: 0;
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -683,11 +681,12 @@ html, body {
   -webkit-user-drag: none;
 }
 
-/* right-side panel: target box + webcam stacked */
+/* right-side panel: target box + webcam centered vertically */
 .side-panel {
   position: absolute;
   right: 0;
-  top: 0;
+  top: 50%;
+  transform: translateY(-50%);
   display: flex;
   flex-direction: column;
   gap: 8px;

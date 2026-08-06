@@ -117,6 +117,29 @@
     landing.classList.toggle('active',    name === 'landing');
     game.classList.toggle('active',       name === 'game');
     photobooth.classList.toggle('active', name === 'photobooth');
+
+    if (name === 'landing') {
+      stopTimer();
+      if (state.handTracking) stopHandTracking();
+      if (state.pbHandTracking) stopPhotoBooth();
+      resetGameState();
+    }
+  }
+
+  function resetGameState() {
+    state.pieces.forEach(p => {
+      p.placed = false;
+      p.slotOccupied = undefined;
+      p._handHeld = false;
+    });
+    state.pieceEls.forEach(el => el.remove());
+    state.pieceEls.clear();
+    state.pieces = [];
+    state.placedCount = 0;
+    state.dragging = null;
+    if (board) board.innerHTML = '';
+    if (tray) tray.innerHTML = '';
+    updateStats();
   }
 
   // ─── IMAGE LOADING ──────────────────────────────────────────────
@@ -724,6 +747,8 @@
   }
 
   function onHandResults(results) {
+    if (state.screen !== 'game') return;
+
     const vw = results.image.videoWidth || results.image.width || 320;
     const vh = results.image.videoHeight || results.image.height || 240;
     const { cw, ch, dw, dh, dx, dy } = coverParams(vw, vh);
@@ -1424,8 +1449,6 @@
   });
 
   $('#btn-back').addEventListener('click', () => {
-    stopTimer();
-    if (state.handTracking) stopHandTracking();
     showScreen('landing');
   });
 
