@@ -1,18 +1,18 @@
-# 🧩 Mini Puzzle — Web Version
+# Mini Puzzle — Web Version
 
 Mini puzzle game berbasis web dengan drag-and-drop mouse, dan **opsional** kontrol gesture tangan via webcam (MediaPipe Hands).
 
-## ✨ Fitur
+## Fitur
 
-- 🎨 **Landing page** animasi dengan gradient, floating shapes, dan transisi halus
-- 🖱️ **Drag & drop** puzzle pieces dengan mouse
-- ✋ **Hand tracking** via webcam (cubit ibu jari + telunjuk untuk grab, lepas untuk drop)
-- 🖼️ **Gambar bebas**: random dari internet atau upload sendiri
-- 🎉 **Animasi menang** dengan confetti
-- ⚡ **Timer & progress bar** real-time
-- 📱 **Responsive** design
+- **Landing page** animasi dengan gradient, floating shapes, dan transisi halus
+- **Drag & drop** puzzle pieces dengan mouse
+- **Hand tracking** via webcam (cubit ibu jari + telunjuk untuk grab, lepas untuk drop)
+- **Gambar bebas**: random dari internet atau upload sendiri
+- **Animasi menang** dengan confetti
+- **Timer & progress bar** real-time
+- **Responsive** design
 
-## 🚀 Cara Menjalankan
+## Cara Menjalankan
 
 ### Opsi 1 — Buka langsung (paling cepat)
 Cukup **double-click** `index.html`. Mouse drag langsung bisa dipakai.
@@ -33,19 +33,19 @@ npx serve -l 8000
 
 Kemudian buka `http://localhost:8000` di browser.
 
-## 🎮 Kontrol
+## Kontrol
 
 | Aksi | Mouse | Keyboard |
 |------|-------|----------|
 | Ambil & geser piece | Drag & drop | — |
 | Mulai game | Klik **Mulai Main** | — |
-| Acak ulang pieces | Klik tombol 🔀 | `S` |
-| Gambar baru random | Klik tombol 🔄 | `N` |
-| Upload gambar | Klik tombol 📁 | — |
-| Hand tracking | Klik tombol ✋ | — |
+| Acak ulang pieces | Klik tombol shuffle | `S` |
+| Gambar baru random | Klik tombol refresh | `N` |
+| Upload gambar | Klik tombol upload | — |
+| Hand tracking | Klik tombol hand | — |
 | Kembali ke home | Klik tombol ← | — |
 
-## 📁 Struktur File
+## Struktur File
 
 ```
 Mediapipe-Puzzle/
@@ -59,14 +59,14 @@ Mediapipe-Puzzle/
 └── README.md          # File ini
 ```
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 - **Vanilla JS** (no framework, no build step)
 - **CSS animations** (keyframes, transitions, gradients)
 - **MediaPipe Hands** via CDN (Google's ML library untuk deteksi jari)
 - **Canvas API** untuk slicing gambar & confetti
 
-## 💡 Tips
+## Tips
 
 - Kalau webcam tidak bisa diakses, browser akan minta izin — klik **Allow**.
 - Untuk hasil terbaik, gunakan browser **Chrome** atau **Edge**.

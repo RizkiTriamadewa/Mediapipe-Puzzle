@@ -1,8 +1,3 @@
-/* ═══════════════════════════════════════════════════════════════
-   MINI PUZZLE — Web Version
-   Logic + Animations + MediaPipe Hand Tracking
-   ═══════════════════════════════════════════════════════════════ */
-
 (() => {
   'use strict';
 
@@ -16,7 +11,7 @@
 
   // ─── STATE ──────────────────────────────────────────────────────
   const state = {
-    screen: 'landing',               // 'landing' | 'game'
+    screen: 'landing',               // 'landing' | 'game' | 'photobooth'
     image: null,                      // HTMLImageElement
     pieces: [],                       // [{ id, img, slotId, x, y, placed, slotOccupied }]
     slots: [],                        // board slot positions
@@ -38,45 +33,71 @@
     pinching: false,
     wasPinching: false,
     pinchLostFrames: 0,              // hysteresis: frames since pinch lost
+    // photobooth
+    pbStream: null,
+    pbHandTracking: false,
+    pbManualBlur: false,
+    pbGrid: '1x3h',
+    pbFrame: 'minimal',
+    pbFrameColor: '#ffffff',
+    pbEffect: 'none',
+    pbVignette: false,
+    pbGrain: false,
+    pbLeak: false,
   };
 
   // ─── DOM ────────────────────────────────────────────────────────
   const $  = (sel) => document.querySelector(sel);
   const $$ = (sel) => document.querySelectorAll(sel);
 
-  const landing = $('#landing-screen');
-  const game    = $('#game-screen');
-  const board   = $('#board');
-  const tray    = $('#tray');
-  const refCanvas = $('#reference-canvas');
-  const refCtx    = refCanvas.getContext('2d');
-  const winModal  = $('#win-modal');
-  const toast     = $('#toast');
-  const webcamOverlay = $('#webcam-overlay');
-  const webcamCanvas = $('#webcam-canvas');
-  const webcamCtx    = webcamCanvas.getContext('2d');
+  const landing     = $('#landing-screen');
+  const game        = $('#game-screen');
+  const photobooth  = $('#photobooth-screen');
+  const board       = $('#board');
+  const tray        = $('#tray');
+  const refCanvas   = $('#reference-canvas');
+  const refCtx      = refCanvas.getContext('2d');
+  const winModal    = $('#win-modal');
+  const toast       = $('#toast');
+  const webcamOverlay  = $('#webcam-overlay');
+  const webcamCanvas   = $('#webcam-canvas');
+  const webcamCtx      = webcamCanvas.getContext('2d');
   const pinchIndicator = $('#pinch-indicator');
-  const webcamStatus = $('#webcam-status');
+  const webcamStatus   = $('#webcam-status');
   const confettiCanvas = $('#confetti-canvas');
+  const confettiCtx    = confettiCanvas.getContext('2d');
 
-  // ─── V GESTURE / BLUR / SOUND ───────────────────────────────────
-  let vGestureActive = false;
+  // Photobooth DOM
+  const pbVideo        = $('#pb-video');
+  const pbCanvas       = $('#pb-canvas');
+  const pbCtx          = pbCanvas.getContext('2d');
+  const pbHandCanvas   = $('#pb-hand-canvas');
+  const pbHandCtx      = pbHandCanvas.getContext('2d');
+  const pbStatus       = $('#pb-status');
+  const pbGallery      = $('#pb-gallery');
+  const pbPreviewCanvas = $('#pb-preview-canvas');
+  const pbPreviewCtx   = pbPreviewCanvas.getContext('2d');
+
+  // ─── SOUND (photobooth only) ─────────────────────────────────────
   const vSound = new Audio('fotokitablur.mp3');
   vSound.loop = true;
+
+  // ─── V GESTURE — hanya untuk photobooth ─────────────────────────
+  let vGestureActive = false;
 
   function setVGesture(active) {
     if (active === vGestureActive) return;
     vGestureActive = active;
-    webcamCanvas.style.filter = active ? 'blur(8px)' : '';
+    pbCanvas.style.filter     = (active || state.pbManualBlur) ? 'blur(4px)' : '';
+    pbHandCanvas.style.filter = (active || state.pbManualBlur) ? 'blur(4px)' : '';
     if (active) {
       vSound.currentTime = 0;
       vSound.play().catch(() => {});
-    } else {
+    } else if (!state.pbManualBlur) {
       vSound.pause();
       vSound.currentTime = 0;
     }
   }
-  const confettiCtx    = confettiCanvas.getContext('2d');
 
   // ─── HELPERS ────────────────────────────────────────────────────
   const lerp  = (a, b, t) => a + (b - a) * t;
@@ -93,8 +114,9 @@
   // ─── SCREEN SWITCH ──────────────────────────────────────────────
   function showScreen(name) {
     state.screen = name;
-    landing.classList.toggle('active', name === 'landing');
-    game.classList.toggle('active',    name === 'game');
+    landing.classList.toggle('active',    name === 'landing');
+    game.classList.toggle('active',       name === 'game');
+    photobooth.classList.toggle('active', name === 'photobooth');
   }
 
   // ─── IMAGE LOADING ──────────────────────────────────────────────
@@ -109,7 +131,6 @@
   }
 
   async function getRandomImage() {
-    // picsum returns random images
     const url = `https://picsum.photos/560/560?random=${Date.now()}`;
     return loadImageFromUrl(url);
   }
@@ -129,14 +150,12 @@
   }
 
   function getCroppedPieces(image) {
-    // Create a 560x560 canvas, draw image (cover), then slice into 4x4 grid
     const size = GRID * PIECE_SIZE;
     const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext('2d');
 
-    // cover-fit
     const ratio = Math.max(size / image.width, size / image.height);
     const w = image.width  * ratio;
     const h = image.height * ratio;
@@ -144,11 +163,9 @@
     const y = (size - h) / 2;
     ctx.drawImage(image, x, y, w, h);
 
-    // Reference thumbnail
     refCtx.clearRect(0, 0, refCanvas.width, refCanvas.height);
     refCtx.drawImage(canvas, 0, 0, refCanvas.width, refCanvas.height);
 
-    // Slice
     const pieces = [];
     for (let row = 0; row < GRID; row++) {
       for (let col = 0; col < GRID; col++) {
@@ -207,13 +224,11 @@
     const gap = 6;
     const cols = 2;
     const rows = Math.ceil(state.pieces.length / cols);
-    // Size pieces to fit tray exactly (no overflow)
     const pieceSize = Math.floor(Math.min(
       (trayRect.width  - pad * 2 - gap * (cols - 1)) / cols,
       (trayRect.height - pad * 2 - gap * (rows - 1)) / rows
     ));
     state.trayPieceSize = pieceSize;
-    // Build ordered grid positions then shuffle
     const positions = [];
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
@@ -261,13 +276,11 @@
   function onDragStart(e, el, piece) {
     if (piece.placed) return;
     e.preventDefault();
-    // Clear wrong-slot occupancy when re-grabbing
     if (piece.slotOccupied !== undefined) {
       const prevSlot = state.slots[piece.slotOccupied];
       if (prevSlot) prevSlot.el.classList.remove('placed');
       piece.slotOccupied = undefined;
     }
-    // Restore tray size when picked up from wrong slot
     el.style.width  = state.trayPieceSize + 'px';
     el.style.height = state.trayPieceSize + 'px';
     state.dragging = piece;
@@ -277,13 +290,11 @@
     state.dragOffset.x = e.clientX - rect.left;
     state.dragOffset.y = e.clientY - rect.top;
 
-    // Convert from tray-relative absolute to viewport-fixed coords
     el.style.position = 'fixed';
     el.style.left = rect.left + 'px';
     el.style.top  = rect.top + 'px';
     el.classList.add('dragging');
 
-    // Move to body so it's not constrained by tray overflow
     document.body.appendChild(el);
 
     el.setPointerCapture?.(e.pointerId);
@@ -302,7 +313,6 @@
     el.style.left = (e.clientX - state.dragOffset.x) + 'px';
     el.style.top  = (e.clientY - state.dragOffset.y) + 'px';
 
-    // Snap preview
     const boardRect = state.boardRect;
     const cellW = boardRect.width  / GRID;
     const cellH = boardRect.height / GRID;
@@ -325,7 +335,6 @@
 
     highlightSlots(false);
 
-    // Determine slot
     const boardRect = state.boardRect;
     const cellW = boardRect.width  / GRID;
     const cellH = boardRect.height / GRID;
@@ -334,7 +343,6 @@
 
     if (centerX < 0 || centerX > boardRect.width ||
         centerY < 0 || centerY > boardRect.height) {
-      // Outside board → back to tray at original position
       el.classList.remove('dragging');
       el.style.width  = state.trayPieceSize + 'px';
       el.style.height = state.trayPieceSize + 'px';
@@ -352,8 +360,7 @@
     const slot = state.slots[slotId];
 
     // Check if slot is occupied by another piece — evict it back to tray
-    const occupant = state.pieces.find(p => p.slotOccupied === slotId && p.id !== piece.id);
-    if (occupant) {
+    const occupant = state.pieces.find(p => p.slotOccupied === slotId && p.id !== piece.id);    if (occupant) {
       const occupantEl = state.pieceEls.get(occupant.id);
       if (occupant.placed) state.placedCount = Math.max(0, state.placedCount - 1);
       occupant.placed = false;
@@ -369,7 +376,6 @@
       updateStats();
     }
 
-    // Snap piece to slot — use live slot rect for pixel-perfect positioning
     const slotRect = slot.el.getBoundingClientRect();
     const isCorrect = (slotId === piece.id);
     piece.placed = isCorrect;       // only lock if correct slot
@@ -412,7 +418,6 @@
   }
 
   function highlightSlots(on) {
-    // Highlight all empty slots when starting drag
     state.slots.forEach(s => {
       if (!s.el.classList.contains('placed')) {
         s.el.classList.toggle('highlight', on);
@@ -464,14 +469,12 @@
       if (!el) return;
       el.classList.remove('placed', 'snapping', 'dragging');
       el.style.position = '';
-      // return to tray DOM
       if (el.parentElement !== tray) tray.appendChild(el);
     });
     state.slots.forEach(s => s.el.classList.remove('placed'));
     state.placedCount = 0;
     updateStats();
 
-    // Re-randomize tray positions
     const trayRect = tray.getBoundingClientRect();
     const pad = 10, gap = 6, cols = 2;
     const rows = Math.ceil(state.pieces.length / cols);
@@ -494,7 +497,6 @@
       const el = state.pieceEls.get(p.id);
       el.style.left = pos.x + 'px';
       el.style.top  = pos.y + 'px';
-      // Re-trigger appear animation
       el.style.animation = 'none';
       el.offsetHeight;   // reflow
       el.style.animation = '';
@@ -509,7 +511,6 @@
     if (state.handTracking) await stopHandTracking();
     showScreen('game');
 
-    // Wait for layout
     await new Promise(r => requestAnimationFrame(r));
     requestAnimationFrame(() => {
       setupBoard();
@@ -521,7 +522,6 @@
       startTimer();
     });
 
-    // Auto-start camera after layout settles
     setTimeout(() => {
       if (!state.handTracking) startHandTracking();
     }, 600);
@@ -663,9 +663,8 @@
       });
       await video.play();
 
-      // ── Draw video to canvas immediately, independent of MediaPipe ──
-      state.handTracking = true;
-      const drawVideoLoop = () => {
+    state.handTracking = true;
+    const drawVideoLoop = () => {
         if (!state.handTracking) return;
         if (video.readyState >= 2) {
           const vw = video.videoWidth  || 320;
@@ -696,7 +695,6 @@
 
       hands.onResults(onHandResults);
 
-      // Initialize model (downloads WASM + model files) before sending frames
       await hands.initialize();
       webcamStatus.textContent = 'Hand tracking aktif';
 
@@ -733,8 +731,6 @@
     $('#btn-hand').classList.remove('active');
     state.wasPinching = false;
     state.pinching = false;
-    setVGesture(false);
-    // Release any hand-held piece
     if (state.dragging && state.dragging._handHeld) {
       const el = state.pieceEls.get(state.dragging.id);
       el.classList.remove('dragging');
@@ -749,7 +745,6 @@
   }
 
   function onHandResults(results) {
-    // Video is already drawn by drawVideoLoop — we only draw hand skeleton here
     const vw = results.image.videoWidth || results.image.width || 320;
     const vh = results.image.videoHeight || results.image.height || 240;
     const { cw, ch, dw, dh, dx, dy } = coverParams(vw, vh);
@@ -758,8 +753,7 @@
       const lm = results.multiHandLandmarks[0];
 
       // Raw landmark → mirrored pixel coordinate on the full-screen canvas
-      const mx = x => cw - (dx + x * dw);
-      const my = y => dy + y * dh;
+      const mx = x => cw - (dx + x * dw);      const my = y => dy + y * dh;
 
       drawHandSkeleton(lm, mx, my);
 
@@ -770,20 +764,12 @@
       const cy    = (thumb.y + index.y) / 2;
       state.pinching = dist < HAND_PINCH;
 
-      // Viewport-space pinch midpoint (for dragging pieces across full screen)
       const vp = landmarkToViewport(cx, cy);
       pinchIndicator.style.left = vp.x + 'px';
       pinchIndicator.style.top  = vp.y + 'px';
       pinchIndicator.classList.toggle('active', state.pinching);
 
       state.pinchPos = { x: vp.x, y: vp.y };
-
-      // ── V gesture detection (index + middle up, ring + pinky + thumb down) ──
-      const isFingerUp = (tip, pip) => lm[tip].y < lm[pip].y;
-      const vGesture = isFingerUp(8, 6) && isFingerUp(12, 10)
-                    && !isFingerUp(16, 14) && !isFingerUp(20, 18)
-                    && !state.pinching;
-      setVGesture(vGesture);
 
       if (state.screen === 'game') {
         handleHandGesture();
@@ -798,7 +784,6 @@
         }
       }
       state.wasPinching = false;
-      setVGesture(false);
     }
   }
 
@@ -820,7 +805,6 @@
     });
     webcamCtx.stroke();
 
-    // Joints
     webcamCtx.fillStyle = '#06b6d4';
     lm.forEach((p, i) => {
       if ([4, 8, 12, 16, 20].includes(i)) {
@@ -830,7 +814,6 @@
       }
     });
 
-    // Pinch point
     const thumb = lm[4], index = lm[8];
     webcamCtx.beginPath();
     webcamCtx.arc(mx((thumb.x + index.x) / 2), my((thumb.y + index.y) / 2), 10, 0, Math.PI * 2);
@@ -842,20 +825,17 @@
     const { x, y } = state.pinchPos;
     const RELEASE_FRAMES = 4; // must lose pinch for 4 frames before dropping
 
-    // Pinch start: try to grab a piece
     if (state.pinching && !state.wasPinching) {
       state.pinchLostFrames = 0;
       const el = findPieceAt(x, y);
       if (el) {
         const piece = state.pieces.find(p => p.id === parseInt(el.dataset.id));
         if (piece && !piece.placed) {
-          // Clear wrong-slot occupancy when re-grabbing
           if (piece.slotOccupied !== undefined) {
             const prevSlot = state.slots[piece.slotOccupied];
             if (prevSlot) prevSlot.el.classList.remove('placed');
             piece.slotOccupied = undefined;
           }
-          // Restore tray size before dragging
           el.style.width  = state.trayPieceSize + 'px';
           el.style.height = state.trayPieceSize + 'px';
           const rect = el.getBoundingClientRect();
@@ -875,7 +855,6 @@
       }
     }
 
-    // Pinch hold: drag (keep dragging even if pinch lost briefly)
     if (state.dragging) {
       if (state.pinching) {
         state.pinchLostFrames = 0;
@@ -886,7 +865,6 @@
         }
       } else {
         state.pinchLostFrames++;
-        // Only release after sustained open hand
         if (state.pinchLostFrames >= RELEASE_FRAMES) {
           const el = state.pieceEls.get(state.dragging.id);
           if (el) simulateHandRelease(el, state.dragging);
@@ -916,7 +894,6 @@
     piece._handHeld = false;
     el.classList.remove('dragging');
 
-    // Check if over any board slot
     const rect = el.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top  + rect.height / 2;
@@ -975,7 +952,6 @@
       return;
     }
 
-    // Back to tray
     if (el.parentElement !== tray) {
       el.style.width  = state.trayPieceSize + 'px';
       el.style.height = state.trayPieceSize + 'px';
@@ -987,7 +963,366 @@
     state.dragging = null;
   }
 
+  // PHOTO BOOTH
+
+  function pbResizeCanvas() {
+    const wrapper = $('#pb-cam-wrapper');
+    if (!wrapper) return;
+    const r = wrapper.getBoundingClientRect();
+    pbCanvas.width     = Math.round(r.width);
+    pbCanvas.height    = Math.round(r.height);
+    pbHandCanvas.width  = Math.round(r.width);
+    pbHandCanvas.height = Math.round(r.height);
+  }
+
+  function pbCoverParams(vw, vh) {
+    const cw = pbCanvas.width  || 640;
+    const ch = pbCanvas.height || 480;
+    const scale = Math.max(cw / vw, ch / vh);
+    return {
+      cw, ch,
+      dw: vw * scale,
+      dh: vh * scale,
+      dx: (cw - vw * scale) / 2,
+      dy: (ch - vh * scale) / 2,
+    };
+  }
+
+  async function startPhotoBooth() {
+    if (typeof Hands === 'undefined') {
+      toastShow('MediaPipe tidak tersedia', 'error');
+      return;
+    }
+    try {
+      pbStatus.textContent = 'Mengaktifkan webcam…';
+      pbResizeCanvas();
+      window.addEventListener('resize', pbResizeCanvas);
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+        audio: false,
+      });
+      pbVideo.srcObject = stream;
+      state.pbStream = stream;
+      await new Promise(r => { pbVideo.onloadedmetadata = r; });
+      await pbVideo.play();
+
+      state.pbHandTracking = true;
+
+      const drawLoop = () => {
+        if (!state.pbHandTracking) return;
+        if (pbVideo.readyState >= 2) {
+          const vw = pbVideo.videoWidth  || 1280;
+          const vh = pbVideo.videoHeight || 720;
+          const { cw, ch, dw, dh, dx, dy } = pbCoverParams(vw, vh);
+          pbCtx.clearRect(0, 0, cw, ch);
+          pbCtx.save();
+          pbCtx.translate(cw, 0);
+          pbCtx.scale(-1, 1);
+          pbCtx.drawImage(pbVideo, dx, dy, dw, dh);
+          pbCtx.restore();
+        }
+        requestAnimationFrame(drawLoop);
+      };
+      requestAnimationFrame(drawLoop);
+
+      pbStatus.textContent = 'Memuat model MediaPipe…';
+
+      const hands = new Hands({
+        locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}`
+      });
+      hands.setOptions({
+        maxNumHands: 2,
+        modelComplexity: 1,
+        minDetectionConfidence: 0.6,
+        minTrackingConfidence: 0.5,
+      });
+      hands.onResults(onPbHandResults);
+      await hands.initialize();
+
+      pbStatus.textContent = 'Hand tracking aktif — acungkan V untuk blur!';
+      $('#btn-pb-capture').disabled = false;
+      renderPreview();
+
+      let lastSend = 0;
+      const processLoop = (ts) => {
+        if (!state.pbHandTracking) return;
+        if (ts - lastSend >= HAND_INTERVAL && pbVideo.readyState >= 2) {
+          lastSend = ts;
+          hands.send({ image: pbVideo }).catch(() => {});
+        }
+        requestAnimationFrame(processLoop);
+      };
+      requestAnimationFrame(processLoop);
+
+    } catch (err) {
+      console.error(err);
+      toastShow('Webcam tidak dapat diakses: ' + err.message, 'error');
+      pbStatus.textContent = 'Gagal: ' + err.message;
+    }
+  }
+
+  function stopPhotoBooth() {
+    state.pbHandTracking = false;
+    if (state.pbStream) {
+      state.pbStream.getTracks().forEach(t => t.stop());
+      state.pbStream = null;
+    }
+    window.removeEventListener('resize', pbResizeCanvas);
+    setVGesture(false);
+    vSound.pause();
+    vSound.currentTime = 0;
+    pbCtx.clearRect(0, 0, pbCanvas.width, pbCanvas.height);
+    pbHandCtx.clearRect(0, 0, pbHandCanvas.width, pbHandCanvas.height);
+    $('#btn-pb-capture').disabled = true;
+    pbShots = [];
+  }
+
+  function onPbHandResults(results) {
+    pbHandCtx.clearRect(0, 0, pbHandCanvas.width, pbHandCanvas.height);
+
+    let anyVGesture = false;
+
+    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+      results.multiHandLandmarks.forEach(lm => {
+        const isFingerUp = (tip, pip) => lm[tip].y < lm[pip].y;
+        const thumb  = lm[4];
+        const index  = lm[8];
+        const dist   = Math.hypot(thumb.x - index.x, thumb.y - index.y);
+        const pinching = dist < HAND_PINCH;
+
+        const vGesture = isFingerUp(8, 6) && isFingerUp(12, 10)
+                      && !isFingerUp(16, 14) && !isFingerUp(20, 18)
+                      && !pinching;
+        if (vGesture) anyVGesture = true;
+      });
+    }
+
+    if (!state.pbManualBlur) setVGesture(anyVGesture);
+  }
+
+  // ─── PHOTOBOOTH GRID / FRAME / EFFECT ───────────────────────────
+
+  // Grid configs: { cols, rows, slotW, slotH } — all in logical px
+  // Final canvas size is computed from these + frame padding
+  const GRID_CONFIGS = {
+    '1x3h': { cols: 3, rows: 1, slotW: 400, slotH: 300 },
+    '3x1v': { cols: 1, rows: 3, slotW: 300, slotH: 400 },
+    '2x2':  { cols: 2, rows: 2, slotW: 350, slotH: 350 },
+    '1x4':  { cols: 1, rows: 4, slotW: 300, slotH: 225 },
+  };
+
+  function getFramePadding(frame, cfg) {
+    if (frame === 'polaroid') return { t: 16, r: 24, b: 60, l: 24, gap: 12 };
+    if (frame === 'filmstrip') return { t: 32, r: 16, b: 32, l: 16, gap: 8 };
+    return { t: 16, r: 16, b: 16, l: 16, gap: 8 };
+  }
+
+  function applyEffect(ctx, x, y, w, h, effect, vignette, grain, leak) {
+    const imgData = ctx.getImageData(x, y, w, h);
+    const d = imgData.data;
+
+    if (effect === 'grayscale') {
+      for (let i = 0; i < d.length; i += 4) {
+        const g = d[i]*0.299 + d[i+1]*0.587 + d[i+2]*0.114;
+        d[i] = d[i+1] = d[i+2] = g;
+      }
+    } else if (effect === 'sepia') {
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g = d[i+1], b = d[i+2];
+        d[i]   = Math.min(255, r*0.393 + g*0.769 + b*0.189);
+        d[i+1] = Math.min(255, r*0.349 + g*0.686 + b*0.168);
+        d[i+2] = Math.min(255, r*0.272 + g*0.534 + b*0.131);
+      }
+    } else if (effect === 'vintage') {
+      for (let i = 0; i < d.length; i += 4) {
+        d[i]   = Math.min(255, d[i]*1.1 + 20);
+        d[i+1] = Math.min(255, d[i+1]*0.9 + 10);
+        d[i+2] = Math.min(255, d[i+2]*0.75);
+      }
+    }
+
+    if (grain) {
+      for (let i = 0; i < d.length; i += 4) {
+        const n = (Math.random() - 0.5) * 40;
+        d[i]   = Math.min(255, Math.max(0, d[i]+n));
+        d[i+1] = Math.min(255, Math.max(0, d[i+1]+n));
+        d[i+2] = Math.min(255, Math.max(0, d[i+2]+n));
+      }
+    }
+
+    ctx.putImageData(imgData, x, y);
+
+    if (vignette) {
+      const grad = ctx.createRadialGradient(x+w/2, y+h/2, w*0.25, x+w/2, y+h/2, w*0.75);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.55)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, w, h);
+    }
+
+    if (leak) {
+      const lx = x + w * (Math.random() * 0.5);
+      const lg = ctx.createRadialGradient(lx, y, 0, lx, y + h * 0.5, w * 0.6);
+      const colors = ['rgba(255,80,80,0.18)', 'rgba(255,200,80,0.15)', 'rgba(255,80,200,0.12)'];
+      const col = colors[Math.floor(Math.random() * colors.length)];
+      lg.addColorStop(0, col);
+      lg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(x, y, w, h);
+    }
+  }
+
+  function drawFilmHoles(ctx, x, y, w, h, color) {
+    const holeR = 6, spacing = 20;
+    ctx.fillStyle = color === '#ffffff' || color === '#f9e4b7' ? '#ccc' : 'rgba(255,255,255,0.4)';
+    const count = Math.floor(h / spacing);
+    for (let i = 0; i < count; i++) {
+      const hy = y + (h - (count-1)*spacing) / 2 + i * spacing;
+      ctx.beginPath(); ctx.arc(x + 8, hy, holeR/2, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + w - 8, hy, holeR/2, 0, Math.PI*2); ctx.fill();
+    }
+  }
+
+  function buildCompositeCanvas(shots) {
+    const cfg   = GRID_CONFIGS[state.pbGrid];
+    const pad   = getFramePadding(state.pbFrame, cfg);
+    const color = state.pbFrameColor;
+    const { cols, rows, slotW, slotH } = cfg;
+    const gap   = pad.gap;
+
+    const totalW = pad.l + cols * slotW + (cols-1) * gap + pad.r;
+    const totalH = pad.t + rows * slotH + (rows-1) * gap + pad.b;
+
+    const out  = document.createElement('canvas');
+    out.width  = totalW;
+    out.height = totalH;
+    const ctx  = out.getContext('2d');
+
+    // background
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, totalW, totalH);
+
+    // film strip holes top/bottom
+    if (state.pbFrame === 'filmstrip') {
+      drawFilmHoles(ctx, 0, 0, totalW, totalH, color);
+    }
+
+    // draw each slot
+    let idx = 0;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const sx = pad.l + c * (slotW + gap);
+        const sy = pad.t + r * (slotH + gap);
+        const shot = shots.length > 0 ? shots[idx % shots.length] : null;
+
+        // draw shot cover-cropped into slot
+        if (shot) {
+          const scale = Math.max(slotW / shot.width, slotH / shot.height);
+          const dw = shot.width  * scale;
+          const dh = shot.height * scale;
+          const dx = (slotW - dw) / 2;
+          const dy = (slotH - dh) / 2;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(sx, sy, slotW, slotH);
+          ctx.clip();
+          if (state.pbManualBlur || vGestureActive) ctx.filter = 'blur(4px)';
+          ctx.drawImage(shot, sx + dx, sy + dy, dw, dh);
+          ctx.filter = 'none';
+          ctx.restore();
+        } else {
+          ctx.fillStyle = '#222';
+          ctx.fillRect(sx, sy, slotW, slotH);
+        }
+
+        applyEffect(ctx, sx, sy, slotW, slotH,
+          state.pbEffect, state.pbVignette, state.pbGrain, state.pbLeak);
+
+        // Polaroid label area
+        if (state.pbFrame === 'polaroid') {
+          ctx.fillStyle = color;
+          ctx.fillRect(sx, sy + slotH, slotW, pad.b - gap);
+        }
+
+        idx++;
+      }
+    }
+
+    // outer border
+    if (state.pbFrame === 'minimal') {
+      ctx.strokeStyle = color === '#ffffff' ? '#ddd' : 'rgba(255,255,255,0.2)';
+      ctx.lineWidth   = 1;
+      ctx.strokeRect(0.5, 0.5, totalW-1, totalH-1);
+    }
+
+    return out;
+  }
+
+  let pbShots = [];
+
+  function renderPreview() {
+    if (!pbPreviewCanvas) return;
+    if (pbShots.length === 0) {
+      pbPreviewCanvas.width  = 1;
+      pbPreviewCanvas.height = 1;
+      return;
+    }
+    const out = buildCompositeCanvas(pbShots);
+    const aw = pbPreviewCanvas.parentElement.clientWidth || 200;
+    const scale = Math.min(1, aw / out.width);
+    pbPreviewCanvas.width  = out.width  * scale;
+    pbPreviewCanvas.height = out.height * scale;
+    pbPreviewCtx.drawImage(out, 0, 0, pbPreviewCanvas.width, pbPreviewCanvas.height);
+  }
+
+  function pbCapture() {
+    const cfg = GRID_CONFIGS[state.pbGrid];
+    const needed = cfg.cols * cfg.rows;
+
+    // grab current frame from pb-canvas as a shot
+    const shot = document.createElement('canvas');
+    shot.width  = pbCanvas.width;
+    shot.height = pbCanvas.height;
+    shot.getContext('2d').drawImage(pbCanvas, 0, 0);
+    pbShots.push(shot);
+    if (pbShots.length > needed) pbShots.shift();
+
+    if (pbShots.length < needed) {
+      toastShow(`Foto ${pbShots.length}/${needed} — capture lagi!`, 'success');
+      renderPreview();
+      return;
+    }
+
+    // build final composite
+    const out = buildCompositeCanvas(pbShots);
+    pbShots = [];
+
+    const img = document.createElement('img');
+    img.src   = out.toDataURL('image/png');
+    img.title = 'Klik untuk download';
+    img.addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href     = img.src;
+      a.download = `photo-booth-${Date.now()}.png`;
+      a.click();
+    });
+
+    const empty = pbGallery.querySelector('.pb-gallery-empty');
+    if (empty) empty.remove();
+
+    pbGallery.prepend(img);
+    toastShow('Foto tersimpan! Klik untuk download.', 'success');
+    renderPreview();
+
+    const flash = document.createElement('div');
+    flash.className = 'pb-flash';
+    $('#pb-cam-wrapper').appendChild(flash);
+    setTimeout(() => flash.remove(), 400);
+  }
+
   // ─── EVENTS ─────────────────────────────────────────────────────
+
   $('#btn-start').addEventListener('click', async () => {
     toastShow('Memuat gambar…');
     try {
@@ -998,6 +1333,77 @@
       toastShow('Gagal memuat gambar', 'error');
     }
   });
+
+  $('#btn-go-photobooth').addEventListener('click', () => {
+    showScreen('photobooth');
+    startPhotoBooth();
+  });
+
+  $('#btn-pb-back').addEventListener('click', () => {
+    stopPhotoBooth();
+    showScreen('landing');
+  });
+
+  $('#btn-pb-capture').addEventListener('click', pbCapture);
+
+  $('#btn-pb-toggle-blur').addEventListener('click', () => {
+    state.pbManualBlur = !state.pbManualBlur;
+    const btn = $('#btn-pb-toggle-blur');
+    btn.querySelector('.btn-label').textContent = `Blur: ${state.pbManualBlur ? 'ON' : 'OFF'}`;
+    btn.classList.toggle('active', state.pbManualBlur);
+
+    const blurOn = state.pbManualBlur || vGestureActive;
+    pbCanvas.style.filter     = blurOn ? 'blur(4px)' : '';
+    pbHandCanvas.style.filter = blurOn ? 'blur(4px)' : '';
+    if (state.pbManualBlur) {
+      vSound.currentTime = 0;
+      vSound.play().catch(() => {});
+    } else if (!vGestureActive) {
+      vSound.pause();
+      vSound.currentTime = 0;
+    }
+  });
+
+  $('#pb-grid-group').querySelectorAll('.pb-option').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $$('#pb-grid-group .pb-option').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.pbGrid = btn.dataset.grid;
+      pbShots = [];
+      renderPreview();
+    });
+  });
+
+  $('#pb-frame-group').querySelectorAll('.pb-option').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $$('#pb-frame-group .pb-option').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.pbFrame = btn.dataset.frame;
+      renderPreview();
+    });
+  });
+
+  $('#pb-effect-group').querySelectorAll('.pb-option').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $$('#pb-effect-group .pb-option').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.pbEffect = btn.dataset.effect;
+      renderPreview();
+    });
+  });
+
+  $('#pb-color-group').querySelectorAll('.pb-color').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $$('#pb-color-group .pb-color').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.pbFrameColor = btn.dataset.color;
+      renderPreview();
+    });
+  });
+
+  $('#cb-vignette').addEventListener('change', e => { state.pbVignette = e.target.checked; renderPreview(); });
+  $('#cb-grain').addEventListener('change',   e => { state.pbGrain    = e.target.checked; renderPreview(); });
+  $('#cb-leak').addEventListener('change',    e => { state.pbLeak     = e.target.checked; renderPreview(); });
 
   $('#btn-shuffle').addEventListener('click', shufflePieces);
 
@@ -1041,14 +1447,12 @@
   });
   $('#btn-close-webcam').addEventListener('click', stopHandTracking);
 
-  // Light/Dark mode toggle
   function toggleTheme() {
     const isLight = document.body.classList.toggle('light-mode');
     $('#icon-dark').style.display  = isLight ? 'none'  : '';
     $('#icon-light').style.display = isLight ? ''      : 'none';
     try { localStorage.setItem('theme', isLight ? 'light' : 'dark'); } catch(_) {}
   }
-  // Restore saved theme
   try {
     if (localStorage.getItem('theme') === 'light') {
       document.body.classList.add('light-mode');
@@ -1074,7 +1478,6 @@
     showScreen('landing');
   });
 
-  // Keyboard shortcuts
   document.addEventListener('keydown', (e) => {
     if (state.screen !== 'game') return;
     const k = e.key.toLowerCase();
@@ -1082,22 +1485,19 @@
     else if (k === 'n') $('#btn-new').click();
   });
 
-  // Re-layout on resize
   let resizeTimer;
   window.addEventListener('resize', () => {
     if (state.screen !== 'game') return;
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      // Recalculate board rect for accurate hit detection
       state.boardRect = board.getBoundingClientRect();
     }, 100);
   });
 
-  // Cleanup on unload
   window.addEventListener('beforeunload', () => {
     if (state.handStream) state.handStream.getTracks().forEach(t => t.stop());
+    if (state.pbStream)   state.pbStream.getTracks().forEach(t => t.stop());
   });
 
-  // Init
   showScreen('landing');
 })();

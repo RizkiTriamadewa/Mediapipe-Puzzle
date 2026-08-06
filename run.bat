@@ -3,10 +3,6 @@ title Mini Puzzle - Web Version
 cd /d "%~dp0"
 
 echo.
-echo ========================================
-echo   Mini Puzzle - Web Version
-echo ========================================
-echo.
 echo  [1] Buka di browser (langsung)
 echo  [2] Serve via HTTP (localhost:8000)
 echo  [3] Jalankan versi Python (lama)

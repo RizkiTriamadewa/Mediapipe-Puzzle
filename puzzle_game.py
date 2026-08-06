@@ -1,9 +1,3 @@
-"""
-Mini Puzzle Game - MediaPipe Hand Tracking
-Cubit (pinch) ibu jari + telunjuk untuk drag & drop potongan puzzle.
-[U] = upload gambar dari file | [C] = capture selfie kamera | [S] shuffle | [N] gambar baru | [Q] keluar
-"""
-
 import cv2
 import mediapipe as mp
 import numpy as np
@@ -41,7 +35,6 @@ def load_image():
     return cv2.resize(img, (BOARD_SIZE, BOARD_SIZE))
 
 def upload_image():
-    """Buka file dialog, pilih gambar, simpan ke IMG_PATH, return image array atau None."""
     root = tk.Tk()
     root.withdraw()
     root.attributes("-topmost", True)
@@ -59,7 +52,6 @@ def upload_image():
     return cv2.resize(img, (BOARD_SIZE, BOARD_SIZE))
 
 def capture_image(frame):
-    """Simpan frame kamera saat ini sebagai gambar puzzle, return image array."""
     # Crop bagian tengah frame menjadi kotak
     h, w = frame.shape[:2]
     side = min(h, w)
@@ -128,7 +120,6 @@ class Puzzle:
             piece["rotated"]  = False
 
     def pick(self, fx, fy):
-        """Coba ambil piece di posisi (fx, fy). Kembalikan True jika berhasil."""
         for i in range(len(self.pieces) - 1, -1, -1):
             p = self.pieces[i]
             if p["placed"]:
@@ -248,7 +239,6 @@ mp_hands   = mp.solutions.hands
 mp_drawing = mp.solutions.drawing_utils
 
 def get_pinch(hand_landmarks, w, h):
-    """Kembalikan (cx, cy, is_pinching)."""
     thumb = hand_landmarks.landmark[mp_hands.HandLandmark.THUMB_TIP]
     index = hand_landmarks.landmark[mp_hands.HandLandmark.INDEX_FINGER_TIP]
     dist  = math.hypot(thumb.x - index.x, thumb.y - index.y)
@@ -301,15 +291,12 @@ def main():
                     mp_drawing.DrawingSpec(color=(255,150,0), thickness=2),
                 )
 
-                # ── Pinch start: ambil piece ──
                 if pinching and not was_pinching:
                     puzzle.pick(fx, fy)
 
-                # ── Pinch hold: drag ──
                 if pinching and puzzle.holding is not None:
                     puzzle.drag(fx, fy)
 
-                # ── Pinch release: lepas piece ──
                 if not pinching and was_pinching:
                     puzzle.release()
 
@@ -358,10 +345,8 @@ def main():
             elif key == ord('s'):
                 puzzle.shuffle()
             elif key == ord('n'):
-                # unduh gambar baru
                 if os.path.exists(IMG_PATH):
                     os.remove(IMG_PATH)
-                # paksa download ulang dengan seed baru
                 new_url = f"https://picsum.photos/560/560?random={random.randint(1,9999)}"
                 try:
                     urllib.request.urlretrieve(new_url, IMG_PATH)
@@ -370,13 +355,11 @@ def main():
                 except Exception:
                     pass
             elif key == ord('u'):
-                # upload gambar dari file
                 new_img = upload_image()
                 if new_img is not None:
                     image  = new_img
                     puzzle = Puzzle(image)
             elif key == ord('c'):
-                # capture frame kamera sekarang jadi gambar puzzle
                 image  = capture_image(raw_frame)
                 puzzle = Puzzle(image)
 

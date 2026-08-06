@@ -7,11 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-  <!-- ANIMATED BACKGROUND -->
   <div class="bg-gradient"></div>
   <div class="bg-orbs" aria-hidden="true">
     <span class="orb orb-1"></span>
@@ -20,7 +20,6 @@
     <span class="orb orb-4"></span>
   </div>
 
-  <!-- ═══════ LANDING SCREEN ═══════ -->
   <section id="landing-screen" class="screen active">
     <div class="landing-content">
       <div class="logo-badge">
@@ -29,56 +28,66 @@
       </div>
 
       <h1 class="hero-title">
-        <span class="word w1">Mini</span>
-        <span class="word w2">Puzzle</span>
-        <span class="word w3 gradient-text">Game</span>
+        <span class="word w1">Pilih</span>
+        <span class="word w2 gradient-text">Mode</span>
       </h1>
 
       <p class="hero-sub">
-        Susun potongan puzzle dengan mouse — atau gunakan <b>jari tangan</b> via webcam (MediaPipe).
-        Tantang kecepatanmu selesaikan puzzle 4×4!
+        Gunakan <b>jari tangan</b> via webcam (MediaPipe) untuk bermain puzzle atau foto bareng teman dengan efek keren.
       </p>
 
-      <div class="hero-actions">
-        <button id="btn-start" class="btn btn-primary">
-          <span class="btn-label">Mulai Main</span>
-          <span class="btn-icon">→</span>
-        </button>
-        <button id="btn-upload-landing" class="btn btn-ghost">
-          <span class="btn-label">Upload Gambar</span>
-        </button>
-        <input type="file" id="file-input-landing" accept="image/*" hidden />
-      </div>
+      <div class="dashboard-cards">
 
-      <div class="hero-features">
-        <div class="feature">
-          <div class="feature-icon">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>
+        <div class="dash-card" id="card-puzzle">
+          <div class="dash-card-icon">
+            <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>
+            </svg>
           </div>
-          <div class="feature-text">Drag &amp; Drop</div>
-        </div>
-        <div class="feature">
-          <div class="feature-icon">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v5m-2-5h4m-3 0v4m-4-3h8"/><path d="M10 18v-3a2 2 0 0 1 4 0v3"/></svg>
+          <h2 class="dash-card-title">Puzzle Game</h2>
+          <p class="dash-card-desc">Susun potongan puzzle 4×4 dengan mouse atau gerakan tangan. Tantang kecepatanmu!</p>
+          <div class="dash-card-tags">
+            <span class="tag">Drag &amp; Drop</span>
+            <span class="tag">Hand Gesture</span>
+            <span class="tag">4×4 Grid</span>
           </div>
-          <div class="feature-text">Hand Gesture</div>
-        </div>
-        <div class="feature">
-          <div class="feature-icon">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M20.4 14.5 16 10 4 20"/></svg>
+          <div class="dash-card-actions">
+            <button id="btn-start" class="btn btn-primary">
+              <span class="btn-label">Mulai Main</span>
+              <i data-lucide="arrow-right" class="btn-icon-lucide"></i>
+            </button>
+            <button id="btn-upload-landing" class="btn btn-ghost btn-sm">
+              <span class="btn-label">Upload Gambar</span>
+            </button>
+            <input type="file" id="file-input-landing" accept="image/*" hidden />
           </div>
-          <div class="feature-text">Gambar Bebas</div>
         </div>
-        <div class="feature">
-          <div class="feature-icon">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+
+        <div class="dash-card" id="card-photobooth">
+          <div class="dash-card-icon dash-card-icon--photo">
+            <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
           </div>
-          <div class="feature-text">Instant Play</div>
+          <h2 class="dash-card-title">Photo Booth</h2>
+          <p class="dash-card-desc">Foto bareng dengan webcam! Acungkan jari <b>V</b> untuk efek blur "Foto Kita Blur" yang ikonik.</p>
+          <div class="dash-card-tags">
+            <span class="tag tag--pink">V-Gesture Blur</span>
+            <span class="tag tag--pink">Webcam Live</span>
+            <span class="tag tag--pink">Capture Foto</span>
+          </div>
+          <div class="dash-card-actions">
+            <button id="btn-go-photobooth" class="btn btn-secondary">
+              <span class="btn-label">Buka Photo Booth</span>
+              <i data-lucide="camera" class="btn-icon-lucide"></i>
+            </button>
+          </div>
         </div>
+
       </div>
     </div>
 
-    <!-- Floating decorative shapes -->
     <div class="floaters" aria-hidden="true">
       <div class="float-shape fp-1"></div>
       <div class="float-shape fp-2"></div>
@@ -88,11 +97,133 @@
     </div>
   </section>
 
-  <!-- ═══════ GAME SCREEN ═══════ -->
+  <section id="photobooth-screen" class="screen">
+    <header class="topbar">
+      <button id="btn-pb-back" class="icon-btn" title="Kembali ke Dashboard">
+        <i data-lucide="arrow-left"></i>
+      </button>
+      <div class="topbar-title">
+        <i data-lucide="camera"></i>
+        Photo Booth
+      </div>
+      <div class="pb-gesture-hint">
+        <span class="hint-key">V</span> gesture untuk blur &amp; musik
+        &nbsp;·&nbsp;
+        <i data-lucide="camera" style="width:14px;height:14px;vertical-align:middle"></i> tombol capture
+      </div>
+    </header>
+
+    <div class="pb-layout">
+      <div class="pb-cam-area">
+        <div class="pb-cam-wrapper" id="pb-cam-wrapper">
+          <video id="pb-video" autoplay playsinline muted></video>
+          <canvas id="pb-canvas"></canvas>
+          <canvas id="pb-hand-canvas"></canvas>
+          <div id="pb-status" class="webcam-status">Mengaktifkan webcam...</div>
+        </div>
+        <div class="pb-preview-area" id="pb-preview-area">
+          <div class="pb-preview-label">Preview Hasil</div>
+          <canvas id="pb-preview-canvas"></canvas>
+        </div>
+      </div>
+
+      <div class="pb-sidebar">
+        <div class="pb-section-title">Grid Layout</div>
+        <div class="pb-option-group" id="pb-grid-group">
+          <button class="pb-option active" data-grid="1x3h" title="3 foto horizontal (19:6)">
+            <i data-lucide="layout-template"></i>
+            <span>1×3 H</span>
+          </button>
+          <button class="pb-option" data-grid="3x1v" title="3 foto vertikal (6:19)">
+            <i data-lucide="columns"></i>
+            <span>3×1 V</span>
+          </button>
+          <button class="pb-option" data-grid="2x2" title="2×2 grid">
+            <i data-lucide="grid-2x2-check"></i>
+            <span>2×2</span>
+          </button>
+          <button class="pb-option" data-grid="1x4" title="Strip vertikal 4 foto">
+            <i data-lucide="align-justify"></i>
+            <span>Strip</span>
+          </button>
+        </div>
+
+        <div class="pb-section-title">Bingkai</div>
+        <div class="pb-option-group" id="pb-frame-group">
+          <button class="pb-option active" data-frame="minimal" title="Minimalist">
+            <i data-lucide="square"></i>
+            <span>Minimal</span>
+          </button>
+          <button class="pb-option" data-frame="filmstrip" title="Film Strip">
+            <i data-lucide="film"></i>
+            <span>Film</span>
+          </button>
+          <button class="pb-option" data-frame="polaroid" title="Polaroid">
+            <i data-lucide="image"></i>
+            <span>Polaroid</span>
+          </button>
+        </div>
+
+        <div class="pb-section-title">Warna Bingkai</div>
+        <div class="pb-color-group" id="pb-color-group">
+          <button class="pb-color active" data-color="#ffffff" style="background:#ffffff" title="Putih"></button>
+          <button class="pb-color" data-color="#1a1a2e" style="background:#1a1a2e" title="Hitam"></button>
+          <button class="pb-color" data-color="#f9e4b7" style="background:#f9e4b7" title="Krem"></button>
+          <button class="pb-color" data-color="#ec4899" style="background:#ec4899" title="Pink"></button>
+          <button class="pb-color" data-color="#7c3aed" style="background:#7c3aed" title="Ungu"></button>
+          <button class="pb-color" data-color="#06b6d4" style="background:#06b6d4" title="Cyan"></button>
+        </div>
+
+        <div class="pb-section-title">Efek Foto</div>
+        <div class="pb-option-group" id="pb-effect-group">
+          <button class="pb-option active" data-effect="none">
+            <i data-lucide="sun"></i>
+            <span>Normal</span>
+          </button>
+          <button class="pb-option" data-effect="grayscale">
+            <i data-lucide="contrast"></i>
+            <span>B&amp;W</span>
+          </button>
+          <button class="pb-option" data-effect="sepia">
+            <i data-lucide="palette"></i>
+            <span>Sepia</span>
+          </button>
+          <button class="pb-option" data-effect="vintage">
+            <i data-lucide="aperture"></i>
+            <span>Vintage</span>
+          </button>
+        </div>
+
+        <div class="pb-section-title" style="margin-top:4px">Overlay</div>
+        <div class="pb-check-group">
+          <label class="pb-check"><input type="checkbox" id="cb-vignette"> <i data-lucide="circle"></i> Vignette</label>
+          <label class="pb-check"><input type="checkbox" id="cb-grain"> <i data-lucide="star"></i> Film Grain</label>
+          <label class="pb-check"><input type="checkbox" id="cb-leak"> <i data-lucide="zap"></i> Light Leak</label>
+        </div>
+
+        <div class="pb-section-title" style="margin-top:4px">Blur</div>
+        <button id="btn-pb-toggle-blur" class="btn btn-ghost pb-toggle-btn">
+          <i data-lucide="droplets"></i>
+          <span class="btn-label">Blur: OFF</span>
+        </button>
+
+        <button id="btn-pb-capture" class="btn btn-primary pb-capture-btn" disabled>
+          <i data-lucide="camera"></i>
+          <span class="btn-label">Capture</span>
+        </button>
+
+        <div class="pb-section-title" style="margin-top:8px">Hasil Foto</div>
+        <div id="pb-gallery" class="pb-gallery">
+          <div class="pb-gallery-empty">Belum ada foto</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="game-screen" class="screen">
     <header class="topbar">
       <button id="btn-back" class="icon-btn" title="Kembali">
-        <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+        <i data-lucide="arrow-left"></i>
       </button>
       <div class="topbar-title">
         <svg class="logo-mini" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
@@ -113,27 +244,26 @@
       </div>
       <div class="topbar-actions">
         <button id="btn-theme" class="icon-btn" title="Toggle Light/Dark Mode">
-          <svg id="icon-dark" viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
-          <svg id="icon-light" viewBox="0 0 24 24" width="22" height="22" style="display:none"><path fill="currentColor" d="M12 7a5 5 0 1 0 0 10A5 5 0 0 0 12 7zm0-5a1 1 0 0 1 1 1v2a1 1 0 0 1-2 0V3a1 1 0 0 1 1-1zm0 16a1 1 0 0 1 1 1v2a1 1 0 0 1-2 0v-2a1 1 0 0 1 1-1zm9-9h2a1 1 0 0 1 0 2h-2a1 1 0 0 1 0-2zm-16 0H3a1 1 0 0 1 0 2h2a1 1 0 0 1 0-2zm12.95-7.36 1.41 1.41-1.41 1.42a1 1 0 0 1-1.42-1.42l1.42-1.41zM5.64 18.36l1.41 1.41a1 1 0 0 1-1.41 1.41L4.23 19.77a1 1 0 0 1 1.41-1.41zm12.73 1.41-1.41 1.41a1 1 0 1 1-1.41-1.41l1.41-1.41a1 1 0 1 1 1.41 1.41zM5.64 5.64 4.23 4.23a1 1 0 0 1 1.41-1.41l1.41 1.41a1 1 0 0 1-1.41 1.41z"/></svg>
+          <i data-lucide="moon" id="icon-dark"></i>
+          <i data-lucide="sun" id="icon-light" style="display:none"></i>
         </button>
         <button id="btn-hand" class="icon-btn" title="Aktifkan Hand Tracking">
-          <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M9 11.75A1.25 1.25 0 0 0 7.75 13a1.25 1.25 0 0 0 2.5 0A1.25 1.25 0 0 0 9 11.75m6 0A1.25 1.25 0 0 0 13.75 13a1.25 1.25 0 0 0 2.5 0 1.25 1.25 0 0 0-1.25-1.25M12 2A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg>
+          <i data-lucide="hand"></i>
         </button>
         <button id="btn-shuffle" class="icon-btn" title="Shuffle">
-          <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M17 3h4v4h-2V6.42l-3.59 3.58-1.41-1.41L17.58 5H17V3M4 4h5.42l9.5 9.5-1.42 1.42-3.5-3.5L4 17v3l3-3 3 3 3-3 6.5 6.5 1.42-1.42L11.42 17.5 17 12l3 3V4h-4v3l-3-3H4z"/></svg>
+          <i data-lucide="shuffle"></i>
         </button>
         <button id="btn-new" class="icon-btn" title="Gambar Baru">
-          <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 6V3L8 7l4 4V8a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7M8 12H6a7 7 0 0 0 7 7v3l4-4-4-4v3a5 5 0 0 1-5-5"/></svg>
+          <i data-lucide="refresh-cw"></i>
         </button>
         <button id="btn-upload" class="icon-btn" title="Upload Gambar">
-          <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6m-1 7V3.5L18.5 9H13"/></svg>
+          <i data-lucide="upload"></i>
         </button>
         <input type="file" id="file-input" accept="image/*" hidden />
       </div>
     </header>
 
     <main class="game-area">
-      <!-- Puzzle Board -->
       <div class="board-wrapper">
         <div id="board" class="board">
           <!-- slots generated by JS -->
@@ -141,14 +271,12 @@
         <div class="board-glow"></div>
       </div>
 
-      <!-- Reference thumbnail -->
       <div class="reference">
         <div class="reference-label">TARGET</div>
         <canvas id="reference-canvas" width="140" height="140"></canvas>
       </div>
     </main>
 
-    <!-- Piece Tray -->
     <aside id="tray" class="tray">
       <!-- pieces generated by JS -->
     </aside>
@@ -160,18 +288,15 @@
       <span class="hint-key">N</span> gambar baru
     </footer>
 
-    <!-- Full-screen webcam backdrop for hand tracking -->
     <div id="webcam-overlay" class="webcam-overlay hidden">
       <video id="webcam-video" autoplay playsinline muted></video>
       <canvas id="webcam-canvas"></canvas>
       <div id="webcam-status" class="webcam-status">Mengaktifkan webcam…</div>
       <button id="btn-close-webcam" class="btn btn-ghost btn-sm">Tutup Kamera</button>
     </div>
-    <!-- Pinch indicator (global, over game area) -->
     <div id="pinch-indicator" class="pinch-indicator"></div>
   </section>
 
-  <!-- ═══════ WIN MODAL ═══════ -->
   <div id="win-modal" class="modal">
     <div class="modal-card">
       <div class="trophy">
@@ -195,7 +320,7 @@
       <div class="modal-actions">
         <button id="btn-play-again" class="btn btn-primary">
           <span class="btn-label">Main Lagi</span>
-          <svg class="btn-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 4v6h6"/><path d="M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+          <i data-lucide="rotate-ccw" class="btn-icon-lucide"></i>
         </button>
         <button id="btn-home" class="btn btn-ghost">
           <span class="btn-label">Ke Home</span>
@@ -205,13 +330,12 @@
     <canvas id="confetti-canvas"></canvas>
   </div>
 
-  <!-- TOAST -->
   <div id="toast" class="toast"></div>
 
-  <!-- MediaPipe (legacy solutions API) -->
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" crossorigin="anonymous"></script>
 
   <script src="script.js"></script>
+  <script>lucide.createIcons();</script>
 </body>
 </html>
