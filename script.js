@@ -599,7 +599,83 @@
     }
   }
 
-  // ─── MEDIAPIPE HAND TRACKING ────────────────────────────────────
+  // ─── WEBCAM DRAG & CORNER SNAP ─────────────────────────────────────
+  let isWebcamDragging = false;
+  let webcamDragOffset = { x: 0, y: 0 };
+
+  function setupWebcamDrag() {
+    webcamOverlay.onpointerdown = (e) => {
+      if (e.target.closest('#btn-close-webcam')) return;
+      isWebcamDragging = true;
+      webcamOverlay.classList.add('dragging');
+      const rect = webcamOverlay.getBoundingClientRect();
+      webcamDragOffset.x = e.clientX - rect.left;
+      webcamDragOffset.y = e.clientY - rect.top;
+      webcamOverlay.setPointerCapture?.(e.pointerId);
+
+      const onPointerMove = (ev) => {
+        if (!isWebcamDragging) return;
+        const x = clamp(ev.clientX - webcamDragOffset.x, 10, window.innerWidth - rect.width - 10);
+        const y = clamp(ev.clientY - webcamDragOffset.y, 10, window.innerHeight - rect.height - 10);
+        webcamOverlay.style.left = x + 'px';
+        webcamOverlay.style.top = y + 'px';
+        webcamOverlay.style.right = 'auto';
+        webcamOverlay.style.bottom = 'auto';
+      };
+
+      const onPointerUp = (ev) => {
+        if (!isWebcamDragging) return;
+        isWebcamDragging = false;
+        webcamOverlay.classList.remove('dragging');
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+
+        // Snap to nearest corner
+        const rect = webcamOverlay.getBoundingClientRect();
+        const midX = window.innerWidth / 2;
+        const midY = window.innerHeight / 2;
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+
+        let corner = 'top-right';
+        if (cx < midX && cy < midY) corner = 'top-left';
+        else if (cx >= midX && cy < midY) corner = 'top-right';
+        else if (cx < midX && cy >= midY) corner = 'bottom-left';
+        else corner = 'bottom-right';
+
+        snapWebcamToCorner(corner);
+      };
+
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+    };
+  }
+
+  function snapWebcamToCorner(corner) {
+    const margin = 16;
+    const rect = webcamOverlay.getBoundingClientRect();
+    const w = rect.width || 200;
+    const h = rect.height || 150;
+
+    webcamOverlay.style.left = 'auto';
+    webcamOverlay.style.right = 'auto';
+    webcamOverlay.style.top = 'auto';
+    webcamOverlay.style.bottom = 'auto';
+
+    if (corner === 'top-left') {
+      webcamOverlay.style.left = margin + 'px';
+      webcamOverlay.style.top = margin + 'px';
+    } else if (corner === 'top-right') {
+      webcamOverlay.style.right = margin + 'px';
+      webcamOverlay.style.top = margin + 'px';
+    } else if (corner === 'bottom-left') {
+      webcamOverlay.style.left = margin + 'px';
+      webcamOverlay.style.bottom = margin + 'px';
+    } else if (corner === 'bottom-right') {
+      webcamOverlay.style.right = margin + 'px';
+      webcamOverlay.style.bottom = margin + 'px';
+    }
+  }
   function resizeWebcam() {
     if (!webcamOverlay || webcamOverlay.classList.contains('hidden')) return;
     const rect = webcamOverlay.getBoundingClientRect();
@@ -646,6 +722,8 @@
     try {
       webcamStatus.textContent = 'Mengaktifkan webcam…';
       webcamOverlay.classList.remove('hidden');
+      setupWebcamDrag();
+      snapWebcamToCorner('top-right');
       resizeWebcam();
       window.addEventListener('resize', resizeWebcam);
       $('#btn-hand').classList.add('active');
@@ -1122,10 +1200,10 @@
   // Grid configs: { cols, rows, slotW, slotH } — all in logical px
   // Final canvas size is computed from these + frame padding
   const GRID_CONFIGS = {
-    '1x3h': { cols: 3, rows: 1, slotW: 400, slotH: 300 },
-    '3x1v': { cols: 1, rows: 3, slotW: 300, slotH: 400 },
-    '2x2':  { cols: 2, rows: 2, slotW: 350, slotH: 350 },
-    '1x4':  { cols: 1, rows: 4, slotW: 300, slotH: 225 },
+    '1x3h': { cols: 3, rows: 1, slotW: 240, slotH: 180 },
+    '3x1v': { cols: 1, rows: 3, slotW: 180, slotH: 240 },
+    '2x2':  { cols: 2, rows: 2, slotW: 200, slotH: 200 },
+    '1x4':  { cols: 1, rows: 4, slotW: 160, slotH: 213 },
   };
 
   function getFramePadding(frame, cfg) {
@@ -1301,8 +1379,10 @@
     }
 
     const out = buildCompositeCanvas(previewShots);
-    const aw = pbPreviewCanvas.parentElement ? (pbPreviewCanvas.parentElement.clientWidth || 300) : 300;
-    const scale = Math.min(1, aw / out.width);
+    const container = pbPreviewCanvas.parentElement;
+    const maxW = container ? (container.clientWidth - 16 || 300) : 300;
+    const maxH = 260;
+    const scale = Math.min(1, maxW / out.width, maxH / out.height);
     pbPreviewCanvas.width  = Math.round(out.width  * scale);
     pbPreviewCanvas.height = Math.round(out.height * scale);
     pbPreviewCtx.drawImage(out, 0, 0, pbPreviewCanvas.width, pbPreviewCanvas.height);
