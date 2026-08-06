@@ -220,35 +220,24 @@
     state.pieceEls.clear();
 
     const trayRect = tray.getBoundingClientRect();
-    const pad = 10;
-    const gap = 6;
-    const cols = 2;
-    const rows = Math.ceil(state.pieces.length / cols);
-    const pieceSize = Math.floor(Math.min(
-      (trayRect.width  - pad * 2 - gap * (cols - 1)) / cols,
-      (trayRect.height - pad * 2 - gap * (rows - 1)) / rows
-    ));
+    const pieceSize = Math.max(60, Math.floor(trayRect.height - 24));
     state.trayPieceSize = pieceSize;
-    const positions = [];
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        positions.push({
-          x: pad + c * (pieceSize + gap),
-          y: pad + r * (pieceSize + gap),
-        });
-      }
-    }
-    for (let i = positions.length - 1; i > 0; i--) {
+
+    // shuffle piece order
+    const shuffled = [...state.pieces];
+    for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [positions[i], positions[j]] = [positions[j], positions[i]];
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
 
-    state.pieces.forEach((p, i) => {
+    shuffled.forEach((p, i) => {
       const el = document.createElement('div');
       el.className = 'piece';
       el.dataset.id = p.id;
-      el.style.width  = pieceSize + 'px';
-      el.style.height = pieceSize + 'px';
+      el.style.width    = pieceSize + 'px';
+      el.style.height   = pieceSize + 'px';
+      el.style.flexShrink = '0';
+      el.style.position = 'relative';
       el.style.animationDelay = (i * 0.04) + 's';
 
       const img = document.createElement('img');
@@ -256,11 +245,9 @@
       img.draggable = false;
       el.appendChild(img);
 
-      const pos = positions[i] || positions[0];
-      p.x = pos.x;
-      p.y = pos.y;
-      el.style.left = pos.x + 'px';
-      el.style.top  = pos.y + 'px';
+      // store tray-relative coords as 0,0 (not used for tray display anymore)
+      p.x = 0;
+      p.y = 0;
 
       attachDragHandlers(el, p);
       tray.appendChild(el);
@@ -347,9 +334,9 @@
       el.style.width  = state.trayPieceSize + 'px';
       el.style.height = state.trayPieceSize + 'px';
       if (el.parentElement !== tray) tray.appendChild(el);
-      el.style.position = 'absolute';
-      el.style.left = piece.x + 'px';
-      el.style.top  = piece.y + 'px';
+      el.style.position = 'relative';
+      el.style.left = '';
+      el.style.top  = '';
       state.dragging = null;
       return;
     }
@@ -370,9 +357,9 @@
       occupantEl.style.width  = state.trayPieceSize + 'px';
       occupantEl.style.height = state.trayPieceSize + 'px';
       if (occupantEl.parentElement !== tray) tray.appendChild(occupantEl);
-      occupantEl.style.position = 'absolute';
-      occupantEl.style.left = occupant.x + 'px';
-      occupantEl.style.top  = occupant.y + 'px';
+      occupantEl.style.position = 'relative';
+      occupantEl.style.left = '';
+      occupantEl.style.top  = '';
       updateStats();
     }
 
@@ -468,37 +455,28 @@
       const el = state.pieceEls.get(p.id);
       if (!el) return;
       el.classList.remove('placed', 'snapping', 'dragging');
-      el.style.position = '';
+      el.style.position = 'relative';
+      el.style.left = '';
+      el.style.top  = '';
+      el.style.width  = state.trayPieceSize + 'px';
+      el.style.height = state.trayPieceSize + 'px';
       if (el.parentElement !== tray) tray.appendChild(el);
     });
     state.slots.forEach(s => s.el.classList.remove('placed'));
     state.placedCount = 0;
     updateStats();
 
-    const trayRect = tray.getBoundingClientRect();
-    const pad = 10, gap = 6, cols = 2;
-    const rows = Math.ceil(state.pieces.length / cols);
-    const pieceSize = state.pieceEls.get(state.pieces[0].id).offsetWidth;
-    const positions = [];
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        positions.push({ x: pad + c * (pieceSize + gap), y: pad + r * (pieceSize + gap) });
-      }
-    }
-    for (let i = positions.length - 1; i > 0; i--) {
+    // re-shuffle DOM order
+    const els = [...tray.querySelectorAll('.piece')];
+    for (let i = els.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [positions[i], positions[j]] = [positions[j], positions[i]];
+      tray.insertBefore(els[j], els[i]);
     }
 
-    state.pieces.forEach((p, i) => {
-      const pos = positions[i];
-      p.x = pos.x;
-      p.y = pos.y;
-      const el = state.pieceEls.get(p.id);
-      el.style.left = pos.x + 'px';
-      el.style.top  = pos.y + 'px';
+    // re-trigger appear animation
+    tray.querySelectorAll('.piece').forEach((el, i) => {
       el.style.animation = 'none';
-      el.offsetHeight;   // reflow
+      el.offsetHeight;
       el.style.animation = '';
       el.style.animationDelay = (i * 0.04) + 's';
     });
@@ -736,9 +714,10 @@
       el.classList.remove('dragging');
       el.style.width  = state.trayPieceSize + 'px';
       el.style.height = state.trayPieceSize + 'px';
-      el.style.position = '';
-      el.style.left = state.dragging.x + 'px';
-      el.style.top  = state.dragging.y + 'px';
+      if (el.parentElement !== tray) tray.appendChild(el);
+      el.style.position = 'relative';
+      el.style.left = '';
+      el.style.top  = '';
       state.dragging._handHeld = false;
       state.dragging = null;
     }
@@ -921,9 +900,9 @@
         occupantEl.style.width  = state.trayPieceSize + 'px';
         occupantEl.style.height = state.trayPieceSize + 'px';
         if (occupantEl.parentElement !== tray) tray.appendChild(occupantEl);
-        occupantEl.style.position = 'absolute';
-        occupantEl.style.left = occupant.x + 'px';
-        occupantEl.style.top  = occupant.y + 'px';
+        occupantEl.style.position = 'relative';
+        occupantEl.style.left = '';
+        occupantEl.style.top  = '';
         updateStats();
       }
 
@@ -956,10 +935,10 @@
       el.style.width  = state.trayPieceSize + 'px';
       el.style.height = state.trayPieceSize + 'px';
       tray.appendChild(el);
-      el.style.position = 'absolute';
+      el.style.position = 'relative';
     }
-    el.style.left = piece.x + 'px';
-    el.style.top  = piece.y + 'px';
+    el.style.left = '';
+    el.style.top  = '';
     state.dragging = null;
   }
 
@@ -1025,6 +1004,18 @@
         requestAnimationFrame(drawLoop);
       };
       requestAnimationFrame(drawLoop);
+
+      // Live preview at ~10fps
+      let lastPreviewTs = 0;
+      const previewLoop = (ts) => {
+        if (!state.pbHandTracking) return;
+        if (ts - lastPreviewTs >= 100) {
+          lastPreviewTs = ts;
+          renderPreview();
+        }
+        requestAnimationFrame(previewLoop);
+      };
+      requestAnimationFrame(previewLoop);
 
       pbStatus.textContent = 'Memuat model MediaPipe…';
 
@@ -1263,16 +1254,32 @@
 
   function renderPreview() {
     if (!pbPreviewCanvas) return;
-    if (pbShots.length === 0) {
+    const cfg    = GRID_CONFIGS[state.pbGrid];
+    const needed = cfg.cols * cfg.rows;
+
+    // Build a temporary shots array: captured shots + live frame for current slot
+    const previewShots = [...pbShots];
+
+    // Fill current (next) slot with live feed from pb-canvas
+    if (previewShots.length < needed && pbCanvas.width > 0 && pbCanvas.height > 0) {
+      const live = document.createElement('canvas');
+      live.width  = pbCanvas.width;
+      live.height = pbCanvas.height;
+      live.getContext('2d').drawImage(pbCanvas, 0, 0);
+      previewShots.push(live);
+    }
+
+    if (previewShots.length === 0) {
       pbPreviewCanvas.width  = 1;
       pbPreviewCanvas.height = 1;
       return;
     }
-    const out = buildCompositeCanvas(pbShots);
-    const aw = pbPreviewCanvas.parentElement.clientWidth || 200;
+
+    const out = buildCompositeCanvas(previewShots);
+    const aw = pbPreviewCanvas.parentElement ? (pbPreviewCanvas.parentElement.clientWidth || 300) : 300;
     const scale = Math.min(1, aw / out.width);
-    pbPreviewCanvas.width  = out.width  * scale;
-    pbPreviewCanvas.height = out.height * scale;
+    pbPreviewCanvas.width  = Math.round(out.width  * scale);
+    pbPreviewCanvas.height = Math.round(out.height * scale);
     pbPreviewCtx.drawImage(out, 0, 0, pbPreviewCanvas.width, pbPreviewCanvas.height);
   }
 
@@ -1280,7 +1287,7 @@
     const cfg = GRID_CONFIGS[state.pbGrid];
     const needed = cfg.cols * cfg.rows;
 
-    // grab current frame from pb-canvas as a shot
+    // freeze current live frame as a shot
     const shot = document.createElement('canvas');
     shot.width  = pbCanvas.width;
     shot.height = pbCanvas.height;
@@ -1288,9 +1295,13 @@
     pbShots.push(shot);
     if (pbShots.length > needed) pbShots.shift();
 
+    const flash = document.createElement('div');
+    flash.className = 'pb-flash';
+    $('#pb-cam-wrapper').appendChild(flash);
+    setTimeout(() => flash.remove(), 400);
+
     if (pbShots.length < needed) {
-      toastShow(`Foto ${pbShots.length}/${needed} — capture lagi!`, 'success');
-      renderPreview();
+      toastShow(`Slot ${pbShots.length}/${needed} terisi — geser ke berikutnya!`, 'success');
       return;
     }
 
@@ -1313,12 +1324,6 @@
 
     pbGallery.prepend(img);
     toastShow('Foto tersimpan! Klik untuk download.', 'success');
-    renderPreview();
-
-    const flash = document.createElement('div');
-    flash.className = 'pb-flash';
-    $('#pb-cam-wrapper').appendChild(flash);
-    setTimeout(() => flash.remove(), 400);
   }
 
   // ─── EVENTS ─────────────────────────────────────────────────────
