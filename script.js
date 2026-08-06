@@ -1122,10 +1122,10 @@
   // Grid configs: { cols, rows, slotW, slotH } — all in logical px
   // Final canvas size is computed from these + frame padding
   const GRID_CONFIGS = {
-    '1x3h': { cols: 3, rows: 1, slotW: 240, slotH: 180 },
-    '3x1v': { cols: 1, rows: 3, slotW: 180, slotH: 240 },
-    '2x2':  { cols: 2, rows: 2, slotW: 200, slotH: 200 },
-    '1x4':  { cols: 1, rows: 4, slotW: 160, slotH: 213 },
+    '1x3h': { cols: 3, rows: 1, slotW: 320, slotH: 240 },
+    '3x1v': { cols: 1, rows: 3, slotW: 280, slotH: 210 },
+    '2x2':  { cols: 2, rows: 2, slotW: 260, slotH: 260 },
+    '1x4':  { cols: 1, rows: 4, slotW: 240, slotH: 180 },
   };
 
   function getFramePadding(frame, cfg) {
@@ -1303,7 +1303,7 @@
     const out = buildCompositeCanvas(previewShots);
     const container = pbPreviewCanvas.parentElement;
     const maxW = container ? (container.clientWidth - 16 || 300) : 300;
-    const maxH = 260;
+    const maxH = 360;
     const scale = Math.min(1, maxW / out.width, maxH / out.height);
     pbPreviewCanvas.width  = Math.round(out.width  * scale);
     pbPreviewCanvas.height = Math.round(out.height * scale);
@@ -1475,7 +1475,7 @@
     if (state.handTracking) stopHandTracking();
     else startHandTracking();
   });
-  $('#btn-close-webcam').addEventListener('click', stopHandTracking);
+
 
   function toggleTheme() {
     const isLight = document.body.classList.toggle('light-mode');
