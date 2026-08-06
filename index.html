@@ -21,6 +21,10 @@
   </div>
 
   <section id="landing-screen" class="screen active">
+    <button class="icon-btn btn-theme landing-theme-btn" title="Toggle Light/Dark Mode">
+      <i data-lucide="moon" class="icon-theme-dark"></i>
+      <i data-lucide="sun" class="icon-theme-light" style="display:none"></i>
+    </button>
     <div class="landing-content">
       <div class="logo-badge">
         <span class="badge-dot"></span>
@@ -111,6 +115,10 @@
         &nbsp;·&nbsp;
         <i data-lucide="camera" style="width:14px;height:14px;vertical-align:middle"></i> tombol capture
       </div>
+      <button class="icon-btn btn-theme" title="Toggle Light/Dark Mode">
+        <i data-lucide="moon" class="icon-theme-dark"></i>
+        <i data-lucide="sun" class="icon-theme-light" style="display:none"></i>
+      </button>
     </header>
 
     <div class="pb-layout">
@@ -243,9 +251,9 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <button id="btn-theme" class="icon-btn" title="Toggle Light/Dark Mode">
-          <i data-lucide="moon" id="icon-dark"></i>
-          <i data-lucide="sun" id="icon-light" style="display:none"></i>
+        <button class="icon-btn btn-theme" title="Toggle Light/Dark Mode">
+          <i data-lucide="moon" class="icon-theme-dark"></i>
+          <i data-lucide="sun" class="icon-theme-light" style="display:none"></i>
         </button>
         <button id="btn-hand" class="icon-btn" title="Aktifkan Hand Tracking">
           <i data-lucide="hand"></i>
@@ -272,9 +280,17 @@
           <div class="board-glow"></div>
         </div>
 
-        <div class="reference">
-          <div class="reference-label">TARGET</div>
-          <canvas id="reference-canvas" width="140" height="140"></canvas>
+        <div class="side-panel">
+          <div class="reference">
+            <div class="reference-label">TARGET</div>
+            <canvas id="reference-canvas" width="140" height="140"></canvas>
+          </div>
+          <div id="webcam-overlay" class="webcam-overlay hidden">
+            <video id="webcam-video" autoplay playsinline muted></video>
+            <canvas id="webcam-canvas"></canvas>
+            <div id="webcam-status" class="webcam-status">Mengaktifkan webcam…</div>
+            <button id="btn-close-webcam" class="btn btn-ghost btn-sm">Tutup</button>
+          </div>
         </div>
       </main>
 
@@ -290,12 +306,6 @@
       <span class="hint-key">N</span> gambar baru
     </footer>
 
-    <div id="webcam-overlay" class="webcam-overlay hidden">
-      <video id="webcam-video" autoplay playsinline muted></video>
-      <canvas id="webcam-canvas"></canvas>
-      <div id="webcam-status" class="webcam-status">Mengaktifkan webcam…</div>
-      <button id="btn-close-webcam" class="btn btn-ghost btn-sm">Tutup Kamera</button>
-    </div>
     <div id="pinch-indicator" class="pinch-indicator"></div>
   </section>
 

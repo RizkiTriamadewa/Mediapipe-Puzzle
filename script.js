@@ -1454,18 +1454,18 @@
 
   function toggleTheme() {
     const isLight = document.body.classList.toggle('light-mode');
-    $('#icon-dark').style.display  = isLight ? 'none'  : '';
-    $('#icon-light').style.display = isLight ? ''      : 'none';
+    $$('.icon-theme-dark').forEach(el => el.style.display  = isLight ? 'none' : '');
+    $$('.icon-theme-light').forEach(el => el.style.display = isLight ? '' : '');
     try { localStorage.setItem('theme', isLight ? 'light' : 'dark'); } catch(_) {}
   }
   try {
     if (localStorage.getItem('theme') === 'light') {
       document.body.classList.add('light-mode');
-      $('#icon-dark').style.display  = 'none';
-      $('#icon-light').style.display = '';
+      $$('.icon-theme-dark').forEach(el => el.style.display  = 'none');
+      $$('.icon-theme-light').forEach(el => el.style.display = '');
     }
   } catch(_) {}
-  $('#btn-theme').addEventListener('click', toggleTheme);
+  $$('.btn-theme').forEach(btn => btn.addEventListener('click', toggleTheme));
 
   $('#btn-play-again').addEventListener('click', async () => {
     hideWin();
