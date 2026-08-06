@@ -303,6 +303,8 @@ html, body {
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   backdrop-filter: blur(14px);
+  position: relative;
+  z-index: 2;
   animation: slideDown .5s var(--ease-smooth);
 }
 @keyframes slideDown {
@@ -380,6 +382,8 @@ html, body {
   align-items: center;
   justify-content: center;
   position: relative;
+  z-index: 2;
+  padding-left: 280px;   /* wider tray needs more offset */
   min-height: 0;
   animation: fadeUp .6s var(--ease-smooth) .2s backwards;
 }
@@ -461,39 +465,40 @@ html, body {
 /* ═══════ TRAY ═══════ */
 .tray {
   position: absolute;
-  right: 24px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 240px;
-  height: 520px;
-  padding: 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  backdrop-filter: blur(14px);
+  left: 18px;
+  top: 0;
+  bottom: 0;
+  width: 252px;
+  padding: 14px;
+  padding-top: 10px;
+  background: transparent;
+  border-right: 1px solid var(--border);
+  z-index: 2;
   animation: slideInRight .5s var(--ease-smooth) .3s backwards;
+  overflow: hidden;
 }
 .tray::before {
   content: 'TRAY';
-  position: absolute;
-  top: -22px; left: 0;
+  display: block;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.1em;
   color: var(--text-dim);
+  margin-bottom: 8px;
+  padding-left: 2px;
 }
 
 /* ═══════ PIECES ═══════ */
 .piece {
   position: absolute;
   aspect-ratio: 1;
-  background: rgba(0,0,0,0.3);
-  border: 2px solid rgba(255,255,255,0.15);
+  background: transparent;
+  border: 1.5px solid rgba(255,255,255,0.20);
   border-radius: var(--r-sm);
   cursor: grab;
   overflow: hidden;
-  transition: transform .25s var(--ease-bounce), box-shadow .25s var(--ease-smooth), left .25s var(--ease-smooth), top .25s var(--ease-smooth);
-  box-shadow: 0 4px 12px rgba(0,0,0,.3);
+  transition: transform .2s var(--ease-bounce), box-shadow .2s var(--ease-smooth);
+  box-shadow: 0 3px 10px rgba(0,0,0,.35);
   animation: pieceAppear .5s var(--ease-bounce) backwards;
 }
 @keyframes pieceAppear {
@@ -540,55 +545,51 @@ html, body {
   -webkit-user-drag: none;
 }
 
-/* ═══════ WEBCAM PANEL ═══════ */
-.webcam-panel {
+/* ═══════ WEBCAM BOX (SMALL, BOTTOM-RIGHT) ═══════ */
+.webcam-overlay {
   position: fixed;
-  bottom: 70px;
-  right: 24px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  padding: 12px;
-  backdrop-filter: blur(14px);
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  animation: slideInRight .4s var(--ease-smooth);
-}
-.webcam-panel.hidden { display: none; }
-.webcam-frame {
-  position: relative;
-  width: 200px;
-  aspect-ratio: 4/3;
-  border-radius: var(--r-sm);
+  bottom: 80px;
+  right: 16px;
+  width: 240px;
+  height: 180px;
+  z-index: 10;
   overflow: hidden;
   background: #000;
+  border-radius: 12px;
+  border: 2px solid rgba(124,58,237,0.6);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.05);
+  pointer-events: none;
 }
+.webcam-overlay.hidden { display: none; }
 #webcam-video { display: none; }   /* we use canvas */
 #webcam-canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   display: block;
-  transform: scaleX(-1);   /* mirror */
-}
-.webcam-overlay {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+  border-radius: 10px;
 }
 .webcam-status {
   position: absolute;
-  top: 6px; left: 6px;
+  bottom: 6px;
+  left: 6px;
+  z-index: 3;
   font-size: 10px;
   font-weight: 600;
-  padding: 3px 8px;
-  background: rgba(0,0,0,0.6);
+  padding: 2px 8px;
+  background: rgba(0,0,0,0.7);
   border-radius: 4px;
   color: var(--accent-3);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: calc(100% - 12px);
 }
 .pinch-indicator {
-  position: absolute;
+  position: fixed;
+  z-index: 20;
   width: 24px; height: 24px;
   border: 2px solid var(--accent-2);
   border-radius: 50%;
@@ -601,6 +602,9 @@ html, body {
   box-shadow: 0 0 12px var(--accent-2);
   border-color: white;
 }
+#btn-close-webcam {
+  display: none;
+}
 
 /* ═══════ HINT BAR ═══════ */
 .hint-bar {
@@ -608,6 +612,8 @@ html, body {
   font-size: 12px;
   color: var(--text-dim);
   padding: 10px;
+  position: relative;
+  z-index: 2;
   animation: fadeUp .5s var(--ease-smooth) .5s backwards;
 }
 .hint-key {
@@ -739,7 +745,118 @@ html, body {
 /* ═══════ RESPONSIVE ═══════ */
 @media (max-width: 900px) {
   .hero-features { grid-template-columns: repeat(2, 1fr); }
-  .tray { width: 180px; right: 12px; }
+  .tray { width: 160px; left: 8px; }
+  .game-area { padding-left: 178px; }
   .reference { display: none; }
   .topbar-stats .stat { min-width: 70px; }
 }
+
+/* ═══════ LIGHT MODE ═══════ */
+body.light-mode {
+  --bg-1: #f0f2ff;
+  --bg-2: #e8e0ff;
+  --text:    #1a1a2e;
+  --text-dim: #5a5a7a;
+  --surface: rgba(255,255,255,0.75);
+  --surface-hi: rgba(255,255,255,0.95);
+  --border:  rgba(0,0,0,0.10);
+  --shadow:  0 20px 60px rgba(0,0,0,0.15);
+  color: var(--text);
+  background: var(--bg-1);
+}
+
+body.light-mode .bg-gradient {
+  background:
+    radial-gradient(circle at 15% 20%, #c4b5fd 0%, transparent 45%),
+    radial-gradient(circle at 85% 80%, #fbcfe8 0%, transparent 45%),
+    radial-gradient(circle at 50% 50%, #e0e7ff 0%, transparent 60%),
+    linear-gradient(135deg, #f0f2ff 0%, #e8e0ff 100%);
+  animation: none;
+}
+
+body.light-mode .orb { opacity: 0.18; animation: none; }
+body.light-mode .board-glow { opacity: 0.15; animation: none; }
+body.light-mode .logo-mini { animation: none; }
+
+body.light-mode .board {
+  background: rgba(255,255,255,0.5);
+  border-color: rgba(0,0,0,0.12);
+}
+
+body.light-mode .slot { border-color: rgba(0,0,0,0.08); }
+body.light-mode .slot.highlight {
+  background: rgba(124,58,237,0.12);
+}
+
+body.light-mode .topbar {
+  background: rgba(255,255,255,0.8);
+  border-color: rgba(0,0,0,0.10);
+}
+
+body.light-mode .stat {
+  background: rgba(0,0,0,0.05);
+  border-color: rgba(0,0,0,0.08);
+}
+
+body.light-mode .icon-btn {
+  background: rgba(0,0,0,0.05);
+  border-color: rgba(0,0,0,0.10);
+  color: var(--text);
+}
+body.light-mode .icon-btn:hover {
+  background: rgba(0,0,0,0.10);
+}
+
+body.light-mode .tray {
+  background: transparent;
+  border-right-color: rgba(0,0,0,0.12);
+}
+body.light-mode .tray::before { color: var(--text-dim); }
+
+body.light-mode .piece {
+  background: transparent;
+  border-color: rgba(0,0,0,0.20);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+}
+body.light-mode .piece:hover {
+  box-shadow: 0 8px 20px rgba(124,58,237,0.3);
+}
+
+body.light-mode .reference {
+  background: rgba(255,255,255,0.8);
+  border-color: rgba(0,0,0,0.10);
+}
+
+body.light-mode .hint-key {
+  background: rgba(0,0,0,0.06);
+  border-color: rgba(0,0,0,0.10);
+  color: var(--text);
+}
+
+body.light-mode .toast {
+  background: rgba(255,255,255,0.92);
+  border-color: rgba(0,0,0,0.10);
+  color: var(--text);
+}
+body.light-mode .toast.success { border-color: var(--success); color: var(--success); }
+body.light-mode .toast.error   { border-color: var(--danger);  color: var(--danger); }
+
+body.light-mode .modal { background: rgba(255,255,255,0.5); }
+body.light-mode .modal-card {
+  background: linear-gradient(135deg, rgba(196,181,253,.4), rgba(251,207,232,.4));
+  border-color: rgba(0,0,0,0.10);
+}
+body.light-mode .modal-stat {
+  background: rgba(0,0,0,0.05);
+  border-color: rgba(0,0,0,0.08);
+}
+
+body.light-mode .logo-badge {
+  background: rgba(255,255,255,0.7);
+  border-color: rgba(0,0,0,0.10);
+}
+body.light-mode .feature {
+  background: rgba(255,255,255,0.7);
+  border-color: rgba(0,0,0,0.08);
+}
+body.light-mode .webcam-status { background: rgba(0,0,0,0.5); }
