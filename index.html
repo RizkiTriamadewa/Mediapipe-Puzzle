@@ -10,7 +10,7 @@
   <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="style.css" />
 </head>
-<body>
+<body class="light-mode">
 
   <div class="bg-gradient"></div>
   <div class="bg-orbs" aria-hidden="true">
@@ -91,14 +91,6 @@
 
       </div>
     </div>
-
-    <div class="floaters" aria-hidden="true">
-      <div class="float-shape fp-1"></div>
-      <div class="float-shape fp-2"></div>
-      <div class="float-shape fp-3"></div>
-      <div class="float-shape fp-4"></div>
-      <div class="float-shape fp-5"></div>
-    </div>
   </section>
 
   <section id="photobooth-screen" class="screen">
@@ -130,7 +122,7 @@
         </div>
         <div class="pb-preview-area" id="pb-preview-area">
           <div id="pb-toast-hint" class="pb-toast-hint">
-            💡 <b>Tips:</b> Acungkan simbol ✌️ (V) untuk aktifkan efek blur &amp; audio
+            <b>Tips:</b> Acungkan simbol V untuk aktifkan efek blur &amp; audio
           </div>
           <div class="pb-preview-label">Preview Live Photostrip</div>
           <canvas id="pb-preview-canvas"></canvas>

@@ -1474,19 +1474,20 @@
   });
 
 
-  function toggleTheme() {
-    const isLight = document.body.classList.toggle('light-mode');
+  function applyTheme(isLight) {
+    document.body.classList.toggle('light-mode', isLight);
     $$('.icon-theme-dark').forEach(el => el.style.display  = isLight ? 'none' : '');
     $$('.icon-theme-light').forEach(el => el.style.display = isLight ? '' : '');
+  }
+  function toggleTheme() {
+    const isLight = !document.body.classList.contains('light-mode');
+    applyTheme(isLight);
     try { localStorage.setItem('theme', isLight ? 'light' : 'dark'); } catch(_) {}
   }
   try {
-    if (localStorage.getItem('theme') === 'light') {
-      document.body.classList.add('light-mode');
-      $$('.icon-theme-dark').forEach(el => el.style.display  = 'none');
-      $$('.icon-theme-light').forEach(el => el.style.display = '');
-    }
-  } catch(_) {}
+    const stored = localStorage.getItem('theme');
+    applyTheme(stored ? stored === 'light' : true);
+  } catch(_) { applyTheme(true); }
   $$('.btn-theme').forEach(btn => btn.addEventListener('click', toggleTheme));
 
   $('#btn-play-again').addEventListener('click', async () => {
