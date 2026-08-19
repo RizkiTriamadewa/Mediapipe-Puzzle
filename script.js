@@ -40,6 +40,7 @@
     pbGrid: '1x3h',
     pbFrame: 'minimal',
     pbFrameColor: '#ffffff',
+    pbFrameGradient: null,
     pbEffect: 'none',
     pbVignette: false,
     pbGrain: false,
@@ -1186,9 +1187,10 @@
     }
   }
 
-  function drawFilmHoles(ctx, x, y, w, h, color) {
+  function drawFilmHoles(ctx, x, y, w, h, color, isGradient) {
     const holeR = 6, spacing = 20;
-    ctx.fillStyle = color === '#ffffff' || color === '#f9e4b7' ? '#ccc' : 'rgba(255,255,255,0.4)';
+    const lightBg = isGradient || color === '#ffffff' || color === '#f9e4b7';
+    ctx.fillStyle = lightBg ? '#d9b3c4' : 'rgba(255,255,255,0.4)';
     const count = Math.floor(h / spacing);
     for (let i = 0; i < count; i++) {
       const hy = y + (h - (count-1)*spacing) / 2 + i * spacing;
@@ -1213,12 +1215,20 @@
     const ctx  = out.getContext('2d');
 
     // background
-    ctx.fillStyle = color;
+    if (state.pbFrameGradient) {
+      const grad = ctx.createLinearGradient(0, 0, totalW, totalH);
+      state.pbFrameGradient.forEach((stop, i) => {
+        grad.addColorStop(i / (state.pbFrameGradient.length - 1), stop);
+      });
+      ctx.fillStyle = grad;
+    } else {
+      ctx.fillStyle = color;
+    }
     ctx.fillRect(0, 0, totalW, totalH);
 
     // film strip holes top/bottom
     if (state.pbFrame === 'filmstrip') {
-      drawFilmHoles(ctx, 0, 0, totalW, totalH, color);
+      drawFilmHoles(ctx, 0, 0, totalW, totalH, color, !!state.pbFrameGradient);
     }
 
     // draw each slot
@@ -1350,6 +1360,14 @@
     toastShow('Foto tersimpan! Klik untuk download.', 'success');
   }
 
+  function clearGallery() {
+    pbGallery.querySelectorAll('img').forEach(img => img.remove());
+    const empty = document.createElement('div');
+    empty.className = 'pb-gallery-empty';
+    empty.textContent = 'Belum ada foto';
+    pbGallery.appendChild(empty);
+  }
+
   // ─── EVENTS ─────────────────────────────────────────────────────
 
   $('#btn-start').addEventListener('click', async () => {
@@ -1374,6 +1392,11 @@
   });
 
   $('#btn-pb-capture').addEventListener('click', pbCapture);
+
+  $('#btn-pb-clear-gallery').addEventListener('click', () => {
+    clearGallery();
+    toastShow('Galeri dikosongkan', 'success');
+  });
 
   $('#btn-pb-toggle-blur').addEventListener('click', () => {
     state.pbManualBlur = !state.pbManualBlur;
@@ -1421,11 +1444,17 @@
     });
   });
 
-  $('#pb-color-group').querySelectorAll('.pb-color').forEach(btn => {
+  $$('.pb-color').forEach(btn => {
     btn.addEventListener('click', () => {
-      $$('#pb-color-group .pb-color').forEach(b => b.classList.remove('active'));
+      $$('.pb-color').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      state.pbFrameColor = btn.dataset.color;
+      if (btn.dataset.gradient) {
+        state.pbFrameGradient = btn.dataset.gradient.split(',').map(s => s.trim());
+        state.pbFrameColor = state.pbFrameGradient[0];
+      } else {
+        state.pbFrameGradient = null;
+        state.pbFrameColor = btn.dataset.color;
+      }
       renderPreview();
     });
   });

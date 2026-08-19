@@ -25,6 +25,44 @@
 
 * { box-sizing: border-box; }
 
+/* ─── Scrollbar (theme-aware) ─── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.22) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.18);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,255,255,0.32);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+body.light-mode * {
+  scrollbar-color: rgba(0,0,0,0.20) transparent;
+}
+body.light-mode ::-webkit-scrollbar-thumb {
+  background: rgba(0,0,0,0.18);
+  background-clip: padding-box;
+}
+body.light-mode ::-webkit-scrollbar-thumb:hover {
+  background: rgba(0,0,0,0.32);
+  background-clip: padding-box;
+}
+
 html, body {
   margin: 0; padding: 0;
   height: 100%;
@@ -1010,6 +1048,14 @@ body.light-mode .webcam-status { background: rgba(0,0,0,0.55); }
   background: rgba(255,255,255,0.02);
 }
 
+.pb-sidebar-left {
+  border-left: none;
+  border-right: 1px solid var(--border);
+}
+.pb-sidebar-right {
+  border-left: 1px solid var(--border);
+}
+
 .pb-section-title {
   font-size: 9px;
   font-weight: 700;
@@ -1018,6 +1064,17 @@ body.light-mode .webcam-status { background: rgba(0,0,0,0.55); }
   text-transform: uppercase;
   padding-left: 2px;
   margin-top: 6px;
+}
+
+.pb-sub-title {
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  padding-left: 2px;
+  margin-top: 5px;
+  margin-bottom: 3px;
 }
 
 /* Option pill group */
@@ -1085,7 +1142,7 @@ body.light-mode .webcam-status { background: rgba(0,0,0,0.55); }
 .pb-check input { accent-color: var(--accent-2); cursor: pointer; }
 
 .pb-capture-btn {
-  width: 100%;
+  width: min(100%, 240px);
   justify-content: center;
   gap: 8px;
   margin-top: 4px;
@@ -1107,6 +1164,27 @@ body.light-mode .webcam-status { background: rgba(0,0,0,0.55); }
   background: var(--accent-2);
   border-color: transparent;
   color: white;
+}
+
+#pb-status {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  color: var(--text-dim);
+  white-space: normal;
+  text-align: center;
+}
+
+.pb-gallery-hint {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--text-dim);
+  padding: 4px 6px;
+  border: 1px dashed var(--border);
+  border-radius: var(--r-sm);
 }
 
 /* Gallery */
@@ -1140,6 +1218,13 @@ body.light-mode .webcam-status { background: rgba(0,0,0,0.55); }
   transform: scale(1.02);
 }
 
+.pb-clear-btn {
+  justify-content: center;
+  font-size: 11px;
+  gap: 5px;
+}
+.pb-clear-btn i { width: 13px; height: 13px; }
+
 /* ─── Responsive: photobooth ─── */
 @media (max-width: 700px) {
   .dashboard-cards { grid-template-columns: 1fr; }
@@ -1147,6 +1232,8 @@ body.light-mode .webcam-status { background: rgba(0,0,0,0.55); }
   .pb-cam-area { flex-direction: column; }
   .pb-cam-wrapper { width: 100%; height: 200px; }
   .pb-sidebar { width: 100%; border-left: none; border-top: 1px solid var(--border); }
+  .pb-sidebar-left { border-right: none; }
+  .pb-sidebar-left .pb-gallery { max-height: 180px; }
 }
 
 /* ─── Light mode additions for photobooth ─── */

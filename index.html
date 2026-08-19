@@ -114,6 +114,21 @@
     </header>
 
     <div class="pb-layout">
+      <div class="pb-sidebar pb-sidebar-left">
+        <div class="pb-section-title" style="margin-top:2px">Hasil Foto</div>
+        <div class="pb-gallery-hint">
+          <i data-lucide="info" style="width:11px;height:11px;flex-shrink:0"></i>
+          Klik foto jika ingin di-download
+        </div>
+        <button id="btn-pb-clear-gallery" class="btn btn-ghost pb-clear-btn">
+          <i data-lucide="trash-2"></i>
+          <span class="btn-label">Hapus Semua</span>
+        </button>
+        <div id="pb-gallery" class="pb-gallery">
+          <div class="pb-gallery-empty">Belum ada foto</div>
+        </div>
+      </div>
+
       <div class="pb-cam-area">
         <div class="pb-cam-wrapper" id="pb-cam-wrapper" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; overflow:hidden;">
           <video id="pb-video" autoplay playsinline muted></video>
@@ -127,10 +142,14 @@
           <div class="pb-preview-label">Preview Live Photostrip</div>
           <canvas id="pb-preview-canvas"></canvas>
           <div id="pb-status" class="webcam-status" style="margin-top:6px">Mengaktifkan webcam...</div>
+          <button id="btn-pb-capture" class="btn btn-primary pb-capture-btn" disabled>
+            <i data-lucide="camera"></i>
+            <span class="btn-label">Capture</span>
+          </button>
         </div>
       </div>
 
-      <div class="pb-sidebar">
+      <div class="pb-sidebar pb-sidebar-right">
         <div class="pb-section-title">Grid Layout</div>
         <div class="pb-option-group" id="pb-grid-group">
           <button class="pb-option active" data-grid="1x3h" title="3 foto horizontal (19:6)">
@@ -177,6 +196,38 @@
           <button class="pb-color" data-color="#06b6d4" style="background:#06b6d4" title="Cyan"></button>
         </div>
 
+        <div class="pb-section-title">Gradient Bingkai</div>
+        <div class="pb-sub-title">Pink</div>
+        <div class="pb-color-group pb-grad-group">
+          <button class="pb-color" data-gradient="#ffd6e0,#ff8fab" style="background:linear-gradient(135deg,#ffd6e0,#ff8fab)" title="Baby Pink"></button>
+          <button class="pb-color" data-gradient="#ffc2d1,#ff5d8f" style="background:linear-gradient(135deg,#ffc2d1,#ff5d8f)" title="Strawberry"></button>
+          <button class="pb-color" data-gradient="#ffc8dd,#f284c0" style="background:linear-gradient(135deg,#ffc8dd,#f284c0)" title="Cotton Candy"></button>
+        </div>
+        <div class="pb-sub-title">Biru</div>
+        <div class="pb-color-group pb-grad-group">
+          <button class="pb-color" data-gradient="#d0efff,#7ec8e3" style="background:linear-gradient(135deg,#d0efff,#7ec8e3)" title="Sky Blue"></button>
+          <button class="pb-color" data-gradient="#a8d8ff,#4a90d9" style="background:linear-gradient(135deg,#a8d8ff,#4a90d9)" title="Ocean Blue"></button>
+          <button class="pb-color" data-gradient="#6fb1fc,#2c6fdb" style="background:linear-gradient(135deg,#6fb1fc,#2c6fdb)" title="Deep Blue"></button>
+        </div>
+        <div class="pb-sub-title">Cokelat</div>
+        <div class="pb-color-group pb-grad-group">
+          <button class="pb-color" data-gradient="#d9b38c,#a9744d" style="background:linear-gradient(135deg,#d9b38c,#a9744d)" title="Cokelat Muda"></button>
+          <button class="pb-color" data-gradient="#c89f7a,#8a5a33" style="background:linear-gradient(135deg,#c89f7a,#8a5a33)" title="Cokelat"></button>
+          <button class="pb-color" data-gradient="#b08060,#6f4526" style="background:linear-gradient(135deg,#b08060,#6f4526)" title="Kopi"></button>
+        </div>
+        <div class="pb-sub-title">Maroon</div>
+        <div class="pb-color-group pb-grad-group">
+          <button class="pb-color" data-gradient="#b0555a,#8a3238" style="background:linear-gradient(135deg,#b0555a,#8a3238)" title="Maroon"></button>
+          <button class="pb-color" data-gradient="#9c3d42,#6f2529" style="background:linear-gradient(135deg,#9c3d42,#6f2529)" title="Maroon Tua"></button>
+          <button class="pb-color" data-gradient="#a43b3b,#701f1f" style="background:linear-gradient(135deg,#a43b3b,#701f1f)" title="Merah Tua"></button>
+        </div>
+        <div class="pb-sub-title">Kuning Tua</div>
+        <div class="pb-color-group pb-grad-group">
+          <button class="pb-color" data-gradient="#f0c453,#d19a1f" style="background:linear-gradient(135deg,#f0c453,#d19a1f)" title="Kuning Tua"></button>
+          <button class="pb-color" data-gradient="#e8b84b,#b8860b" style="background:linear-gradient(135deg,#e8b84b,#b8860b)" title="Mustard"></button>
+          <button class="pb-color" data-gradient="#eac05a,#c9971e" style="background:linear-gradient(135deg,#eac05a,#c9971e)" title="Kuning Emas"></button>
+        </div>
+
         <div class="pb-section-title">Efek Foto</div>
         <div class="pb-option-group" id="pb-effect-group">
           <button class="pb-option active" data-effect="none">
@@ -209,16 +260,6 @@
           <i data-lucide="droplets"></i>
           <span class="btn-label">Blur: OFF</span>
         </button>
-
-        <button id="btn-pb-capture" class="btn btn-primary pb-capture-btn" disabled>
-          <i data-lucide="camera"></i>
-          <span class="btn-label">Capture</span>
-        </button>
-
-        <div class="pb-section-title" style="margin-top:8px">Hasil Foto</div>
-        <div id="pb-gallery" class="pb-gallery">
-          <div class="pb-gallery-empty">Belum ada foto</div>
-        </div>
       </div>
     </div>
   </section>
