@@ -5,9 +5,13 @@
   const GRID        = 4;
   const SNAP_DIST   = 40;            // px snap ke slot (board pixels)
   const PIECE_SIZE  = 560 / GRID;    // logical source size
-  const HAND_PINCH  = 0.045;         // normalized distance threshold
-  const HAND_FPS    = 20;            // throttle mediapipe to 20fps
+  const HAND_PINCH_ON  = 0.045;       // dist < this → start pinch
+  const HAND_PINCH_OFF = 0.065;       // dist > this → release pinch (hysteresis gap)
+  const HAND_FPS    = 20;             // throttle mediapipe to 20fps
   const HAND_INTERVAL = 1000 / HAND_FPS;
+  const HAND_LOST_FRAMES = 6;         // tolerate ~6 dropped frames (~300ms) before releasing
+  const LM_SMOOTH   = 0.5;            // EMA factor for landmark smoothing (higher = more responsive)
+  const LM_STALE_MS = 400;            // hide skeleton if no new landmarks for this long
 
   // ─── STATE ──────────────────────────────────────────────────────
   const state = {
@@ -33,6 +37,10 @@
     pinching: false,
     wasPinching: false,
     pinchLostFrames: 0,              // hysteresis: frames since pinch lost
+    lastLandmarks: null,             // most recent smoothed landmarks (for redraw)
+    smoothLandmarks: null,          // EMA-smoothed landmarks
+    lastHandTs: 0,                  // timestamp of last successful hand detection
+    handLostFrames: 0,              // consecutive no-hand frames
     // photobooth
     pbStream: null,
     pbHandTracking: false,
@@ -678,6 +686,14 @@
           webcamCtx.scale(-1, 1);
           webcamCtx.drawImage(video, dx, dy, dw, dh);
           webcamCtx.restore();
+          // Redraw skeleton from stored landmarks every video frame (~60fps)
+          // so it doesn't blink between MediaPipe results (~20fps).
+          const lm = state.smoothLandmarks;
+          if (lm && (performance.now() - state.lastHandTs) < LM_STALE_MS) {
+            const mx = x => cw - (dx + x * dw);
+            const my = y => dy + y * dh;
+            drawHandSkeleton(lm, mx, my);
+          }
         }
         requestAnimationFrame(drawVideoLoop);
       };
@@ -733,6 +749,9 @@
     $('#btn-hand').classList.remove('active');
     state.wasPinching = false;
     state.pinching = false;
+    state.smoothLandmarks = null;
+    state.lastLandmarks = null;
+    state.handLostFrames = 0;
     if (state.dragging && state.dragging._handHeld) {
       const el = state.pieceEls.get(state.dragging.id);
       el.classList.remove('dragging');
@@ -750,24 +769,39 @@
   function onHandResults(results) {
     if (state.screen !== 'game') return;
 
-    const vw = results.image.videoWidth || results.image.width || 320;
-    const vh = results.image.videoHeight || results.image.height || 240;
-    const { cw, ch, dw, dh, dx, dy } = coverParams(vw, vh);
-
     if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+      state.handLostFrames = 0;
+      state.lastHandTs = performance.now();
       const lm = results.multiHandLandmarks[0];
 
-      // Raw landmark → mirrored pixel coordinate on the full-screen canvas
-      const mx = x => cw - (dx + x * dw);      const my = y => dy + y * dh;
+      // EMA smoothing to reduce per-frame jitter
+      const sm = state.smoothLandmarks;
+      const smoothed = (sm && sm.length === lm.length)
+        ? lm.map((p, i) => ({
+            x: lerp(sm[i].x, p.x, LM_SMOOTH),
+            y: lerp(sm[i].y, p.y, LM_SMOOTH),
+            z: lerp(sm[i].z || 0, p.z || 0, LM_SMOOTH),
+          }))
+        : lm.map(p => ({ x: p.x, y: p.y, z: p.z || 0 }));
+      state.smoothLandmarks = smoothed;
+      state.lastLandmarks = smoothed;
 
-      drawHandSkeleton(lm, mx, my);
+      // Skeleton is now redrawn every video frame in drawVideoLoop using the
+      // stored landmarks above, so it no longer blinks between MediaPipe
+      // results (~20fps) and the 60fps video loop.
 
-      const thumb = lm[4];  // THUMB_TIP
-      const index = lm[8];  // INDEX_FINGER_TIP
+      const thumb = smoothed[4];  // THUMB_TIP
+      const index = smoothed[8];  // INDEX_FINGER_TIP
       const dist  = Math.hypot(thumb.x - index.x, thumb.y - index.y);
       const cx    = (thumb.x + index.x) / 2;
       const cy    = (thumb.y + index.y) / 2;
-      state.pinching = dist < HAND_PINCH;
+
+      // Hysteresis: separate on/off thresholds prevent flicker near the limit
+      if (state.pinching) {
+        if (dist > HAND_PINCH_OFF) state.pinching = false;
+      } else {
+        if (dist < HAND_PINCH_ON) state.pinching = true;
+      }
 
       const vp = landmarkToViewport(cx, cy);
       pinchIndicator.style.left = vp.x + 'px';
@@ -780,7 +814,12 @@
         handleHandGesture();
       }
     } else {
+      // Hand-loss hysteresis: tolerate brief detection gaps before releasing.
+      state.handLostFrames++;
+      if (state.handLostFrames < HAND_LOST_FRAMES) return;
       pinchIndicator.classList.remove('active');
+      state.smoothLandmarks = null;
+      state.lastLandmarks = null;
       if (state.pinching) {
         state.pinching = false;
         if (state.dragging && state.dragging._handHeld) {
@@ -1103,7 +1142,7 @@
         const thumb  = lm[4];
         const index  = lm[8];
         const dist   = Math.hypot(thumb.x - index.x, thumb.y - index.y);
-        const pinching = dist < HAND_PINCH;
+        const pinching = dist < HAND_PINCH_ON;
 
         const vGesture = isFingerUp(8, 6) && isFingerUp(12, 10)
                       && !isFingerUp(16, 14) && !isFingerUp(20, 18)
