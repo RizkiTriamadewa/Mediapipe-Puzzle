@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+    <linearGradient id="slash" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#ff6b35"/>
+    </linearGradient>
+  </defs>
+  <!-- Background rounded square -->
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- Watermelon body -->
+  <ellipse cx="32" cy="36" rx="20" ry="16" fill="#22c55e"/>
+  <!-- Watermelon inner red -->
+  <ellipse cx="32" cy="37" rx="16" ry="12" fill="#ef4444"/>
+  <!-- Seeds -->
+  <ellipse cx="25" cy="37" rx="2" ry="3" fill="#1a1a1a" transform="rotate(-15 25 37)"/>
+  <ellipse cx="32" cy="35" rx="2" ry="3" fill="#1a1a1a"/>
+  <ellipse cx="39" cy="37" rx="2" ry="3" fill="#1a1a1a" transform="rotate(15 39 37)"/>
+  <!-- Rind stripe -->
+  <ellipse cx="32" cy="36" rx="20" ry="16" fill="none" stroke="#16a34a" stroke-width="2.5"/>
+  <!-- Slash line -->
+  <line x1="12" y1="52" x2="52" y2="12" stroke="url(#slash)" stroke-width="4" stroke-linecap="round"/>
+  <!-- Slash glow dots -->
+  <circle cx="14" cy="50" r="2.5" fill="#fbbf24" opacity="0.8"/>
+  <circle cx="50" cy="14" r="2.5" fill="#ff6b35" opacity="0.8"/>
+</svg>

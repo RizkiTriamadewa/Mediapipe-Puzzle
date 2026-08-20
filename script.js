@@ -126,14 +126,30 @@
     landing.classList.toggle('active',    name === 'landing');
     game.classList.toggle('active',       name === 'game');
     photobooth.classList.toggle('active', name === 'photobooth');
+    const fnScreen = document.getElementById('fruitninja-screen');
+    if (fnScreen) fnScreen.classList.toggle('active', name === 'fruitninja');
 
     if (name === 'landing') {
       stopTimer();
       if (state.handTracking) stopHandTracking();
       if (state.pbHandTracking) stopPhotoBooth();
       resetGameState();
+      // stop fruit ninja if running
+      if (window.fnStop) window.fnStop();
     }
   }
+
+  // ─── FRUIT NINJA BUTTON ─────────────────────────────────────────
+  const btnGoFruitNinja = document.getElementById('btn-go-fruitninja');
+  if (btnGoFruitNinja) {
+    btnGoFruitNinja.addEventListener('click', () => {
+      showScreen('fruitninja');
+      if (window.fnInit) window.fnInit();
+    });
+  }
+
+  // Expose showScreen so fruit_ninja.js can navigate back
+  window._appShowScreen = showScreen;
 
   function resetGameState() {
     state.pieces.forEach(p => {

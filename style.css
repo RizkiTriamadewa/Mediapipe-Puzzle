@@ -124,7 +124,7 @@ html, body {
 }
 
 .landing-content {
-  max-width: 900px;
+  max-width: 1100px;
   width: 100%;
   position: relative;
   z-index: 2;
@@ -134,9 +134,9 @@ html, body {
 /* ─── Dashboard Cards ─── */
 .dashboard-cards {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  margin-top: 40px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-top: 32px;
   text-align: left;
 }
 
@@ -144,16 +144,21 @@ html, body {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
-  padding: 32px;
+  padding: 24px;
   backdrop-filter: blur(14px);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   transition: border-color .2s var(--ease-smooth), background .2s var(--ease-smooth);
   animation: fadeUp .5s var(--ease-smooth) .15s backwards;
   position: relative;
 }
-.dash-card:nth-child(2) { animation-delay: .25s; }
+.dash-card:nth-child(2) { animation-delay: .22s; }
+.dash-card:nth-child(3) { animation-delay: .30s; }
+
+@media (max-width: 750px) {
+  .dashboard-cards { grid-template-columns: 1fr; }
+}
 
 .dash-card:hover {
   border-color: rgba(124,58,237,.5);
@@ -234,8 +239,8 @@ html, body {
 }
 
 #landing-screen .hero-title {
-  font-size: clamp(40px, 6vw, 72px);
-  margin-bottom: 12px;
+  font-size: clamp(32px, 5vw, 60px);
+  margin-bottom: 8px;
 }
 
 .logo-badge {
@@ -272,10 +277,10 @@ html, body {
 .gradient-text { color: var(--accent-3); }
 
 .hero-sub {
-  font-size: clamp(15px, 1.5vw, 18px);
+  font-size: clamp(13px, 1.3vw, 16px);
   color: var(--text-dim);
-  max-width: 540px;
-  margin: 0 auto 36px;
+  max-width: 600px;
+  margin: 0 auto 24px;
   line-height: 1.6;
   animation: fadeUp .8s var(--ease-smooth) .55s backwards;
 }

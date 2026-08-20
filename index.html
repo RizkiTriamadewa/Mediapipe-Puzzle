@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mini Puzzle — MediaPipe Hand Tracking</title>
+  <title>Game Hub — Puzzle, Photo Booth & Fruit Ninja</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="shortcut icon" href="favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
@@ -42,14 +44,15 @@
 
       <div class="dashboard-cards">
 
+        <!-- PUZZLE -->
         <div class="dash-card" id="card-puzzle">
           <div class="dash-card-icon">
-            <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5">
+            <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5">
               <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>
             </svg>
           </div>
           <h2 class="dash-card-title">Puzzle Game</h2>
-          <p class="dash-card-desc">Susun potongan puzzle 4×4 dengan mouse atau gerakan tangan. Tantang kecepatanmu!</p>
+          <p class="dash-card-desc">Susun potongan puzzle 4×4 dengan mouse atau gerakan tangan.</p>
           <div class="dash-card-tags">
             <span class="tag">Drag &amp; Drop</span>
             <span class="tag">Hand Gesture</span>
@@ -61,23 +64,24 @@
               <i data-lucide="arrow-right" class="btn-icon-lucide"></i>
             </button>
             <button id="btn-upload-landing" class="btn btn-ghost btn-sm">
-              <span class="btn-label">Upload Gambar</span>
+              <span class="btn-label">Upload</span>
             </button>
             <input type="file" id="file-input-landing" accept="image/*" hidden />
           </div>
         </div>
 
+        <!-- PHOTO BOOTH -->
         <div class="dash-card" id="card-photobooth">
           <div class="dash-card-icon dash-card-icon--photo">
-            <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5">
+            <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
               <circle cx="12" cy="13" r="4"/>
             </svg>
           </div>
           <h2 class="dash-card-title">Photo Booth</h2>
-          <p class="dash-card-desc">Foto bareng dengan webcam! Acungkan jari <b>V</b> untuk efek blur "Foto Kita Blur" yang ikonik.</p>
+          <p class="dash-card-desc">Foto bareng dengan webcam! Acungkan jari <b>V</b> untuk efek blur ikonik.</p>
           <div class="dash-card-tags">
-            <span class="tag tag--pink">V-Gesture Blur</span>
+            <span class="tag tag--pink">V-Blur</span>
             <span class="tag tag--pink">Webcam Live</span>
             <span class="tag tag--pink">Capture Foto</span>
           </div>
@@ -85,6 +89,26 @@
             <button id="btn-go-photobooth" class="btn btn-secondary">
               <span class="btn-label">Buka Photo Booth</span>
               <i data-lucide="camera" class="btn-icon-lucide"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- FRUIT NINJA -->
+        <div class="dash-card" id="card-fruitninja">
+          <div class="dash-card-icon" style="background:rgba(255,107,53,0.15);border-color:rgba(255,107,53,0.3)">
+            <span style="font-size:38px;line-height:1">🍉</span>
+          </div>
+          <h2 class="dash-card-title">Fruit Ninja</h2>
+          <p class="dash-card-desc">Slash buah dengan mouse atau jari! Hindari bom, 3 nyawa, 10 level.</p>
+          <div class="dash-card-tags">
+            <span class="tag" style="background:rgba(255,107,53,0.15);border-color:rgba(255,107,53,0.3);color:#ff9a6c">Mouse / Touch</span>
+            <span class="tag" style="background:rgba(255,107,53,0.15);border-color:rgba(255,107,53,0.3);color:#ff9a6c">10 Level</span>
+            <span class="tag" style="background:rgba(255,107,53,0.15);border-color:rgba(255,107,53,0.3);color:#ff9a6c">Bomb Dodge</span>
+          </div>
+          <div class="dash-card-actions">
+            <button id="btn-go-fruitninja" class="btn btn-primary" style="background:linear-gradient(135deg,#ff6b35,#fbbf24);border:none;box-shadow:0 4px 16px rgba(255,107,53,0.35)">
+              <span class="btn-label">Main Sekarang</span>
+              <i data-lucide="zap" class="btn-icon-lucide"></i>
             </button>
           </div>
         </div>
@@ -382,10 +406,172 @@
 
   <div id="toast" class="toast"></div>
 
+  <!-- ══════════════════════════════════════════════════════════
+       FRUIT NINJA SCREEN
+  ════════════════════════════════════════════════════════════ -->
+  <section id="fruitninja-screen" class="screen">
+    <style>
+      #fruitninja-screen {
+        flex-direction: column;
+        background: #0d0d1f;
+        overflow: hidden;
+      }
+      body.light-mode #fruitninja-screen { background: #e8edf8; }
+      body.light-mode #fn-countdown { background: rgba(255,255,255,0.82); }
+      body.light-mode #fn-countdown-num { color: #f97316; text-shadow: 0 0 40px rgba(249,115,22,0.4); }
+      body.light-mode #fn-countdown-label { color: rgba(0,0,0,0.45); }
+      body.light-mode #fn-overlay { background: rgba(255,255,255,0.92); }
+      body.light-mode .fn-overlay-reason { color: rgba(0,0,0,0.45); }
+      body.light-mode .fn-overlay-score { color: rgba(0,0,0,0.6); }
+      body.light-mode .fn-lvlup { color: #f97316; text-shadow: 0 0 30px rgba(249,115,22,0.5); }
+      body.light-mode .fn-btn.ghost { background: rgba(0,0,0,0.07); border-color: rgba(0,0,0,0.15); color: #333; }
+
+      /* Topbar — reuse existing .topbar styles, override title color for dark bg */
+      #fn-topbar { flex-shrink: 0; position: relative; z-index: 20; }
+
+      /* HUD row inside topbar */
+      #fn-hud {
+        display: flex; align-items: center; gap: 14px;
+        flex: 1;
+      }
+      .fn-lives { display: flex; gap: 4px; align-items: center; }
+      .fn-heart { font-size: 1.3rem; transition: opacity .3s, transform .3s; line-height: 1; }
+      .fn-heart.lost { opacity: 0.18; transform: scale(0.75); filter: grayscale(1); }
+
+      .fn-score-wrap { font-size: 1rem; font-weight: 700; color: var(--text); white-space: nowrap; }
+      .fn-score-wrap span { color: #f97316; }
+
+      .fn-level-wrap { font-size: 0.8rem; font-weight: 600; color: var(--text-dim); white-space: nowrap; }
+      .fn-level-wrap b { color: #60a5fa; }
+
+      /* level progress bar — inside topbar at the bottom edge */
+      #fn-level-bar-wrap {
+        position: absolute; bottom: 0; left: 0; right: 0;
+        height: 3px; background: rgba(255,255,255,0.08);
+      }
+      body.light-mode #fn-level-bar-wrap { background: rgba(0,0,0,0.08); }
+      #fn-level-bar { height: 100%; background: linear-gradient(90deg,#ff6b35,#fbbf24); width: 0%; transition: width .4s; }
+
+      /* Game area — fills remaining space */
+      #fn-game-area {
+        position: relative; flex: 1; overflow: hidden;
+      }
+
+      /* Canvas fills game area */
+      #fn-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: none; display: block; }
+
+      /* Level up toast */
+      #fn-lvlup {
+        position: absolute; top: 40%; left: 50%;
+        transform: translate(-50%,-50%);
+        font-size: clamp(2rem,7vw,4rem); font-weight: 900;
+        color: #fbbf24; text-shadow: 0 0 40px rgba(251,191,36,0.9);
+        z-index: 50; pointer-events: none;
+        opacity: 0; transition: opacity .25s;
+      }
+
+      /* Countdown overlay */
+      #fn-countdown {
+        position: absolute; inset: 0;
+        background: rgba(0,0,0,0.78);
+        z-index: 80; display: none;
+        flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      }
+      #fn-countdown.show { display: flex; }
+      #fn-countdown-num {
+        font-size: clamp(5rem,18vw,10rem); font-weight: 900;
+        color: #fbbf24; text-shadow: 0 0 60px rgba(251,191,36,0.9);
+        line-height: 1;
+      }
+      #fn-countdown-label { font-size: 1.1rem; color: rgba(255,255,255,0.55); letter-spacing: 3px; text-transform: uppercase; }
+
+      /* Game over overlay */
+      #fn-overlay {
+        position: absolute; inset: 0;
+        background: rgba(0,0,0,0.88);
+        z-index: 100; display: none;
+        flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      }
+      #fn-overlay.show { display: flex; }
+      .fn-overlay-title { font-size: clamp(2rem,7vw,4rem); font-weight: 900; }
+      .fn-overlay-title.gameover { color: #f87171; text-shadow: 0 0 40px rgba(248,113,113,0.7); }
+      .fn-overlay-title.win { color: #4ade80; text-shadow: 0 0 40px rgba(74,222,128,0.7); }
+      .fn-overlay-reason { font-size: 0.95rem; color: rgba(255,255,255,0.4); }
+      .fn-overlay-score { font-size: 1.1rem; color: rgba(255,255,255,0.65); }
+      .fn-overlay-score b { color: #fbbf24; font-size: 1.5rem; }
+      .fn-overlay-btns { display: flex; gap: 12px; margin-top: 6px; }
+      .fn-btn {
+        padding: 11px 30px; border: none; border-radius: 50px;
+        font-family: 'Poppins',sans-serif; font-size: 0.95rem; font-weight: 700;
+        cursor: pointer; transition: transform .15s;
+      }
+      .fn-btn:hover { transform: scale(1.05); }
+      .fn-btn.primary { background: linear-gradient(135deg,#ff6b35,#fbbf24); color: #fff; }
+      .fn-btn.ghost { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: rgba(255,255,255,0.8); }
+    </style>
+
+    <!-- Topbar (reuses global .topbar + .icon-btn styles) -->
+    <header class="topbar" id="fn-topbar">
+      <button id="fn-back" class="icon-btn" title="Kembali ke Dashboard">
+        <i data-lucide="arrow-left"></i>
+      </button>
+      <div class="topbar-title">
+        <span style="font-size:1.2rem;line-height:1">🍉</span>
+        Fruit Ninja
+      </div>
+
+      <!-- HUD inline -->
+      <div id="fn-hud">
+        <div class="fn-lives" id="fn-lives"></div>
+        <div class="fn-score-wrap">Score: <span id="fn-score">0</span></div>
+        <div class="fn-level-wrap">Level <b id="fn-level-num">1</b>/10</div>
+      </div>
+
+      <!-- Reset game -->
+      <button id="fn-btn-reset" class="icon-btn" title="Reset / Mulai Ulang">
+        <i data-lucide="rotate-ccw"></i>
+      </button>
+
+      <!-- Dark/light toggle -->
+      <button class="icon-btn btn-theme" title="Toggle Light/Dark Mode">
+        <i data-lucide="moon" class="icon-theme-dark"></i>
+        <i data-lucide="sun"  class="icon-theme-light" style="display:none"></i>
+      </button>
+
+      <!-- level bar at bottom edge of topbar -->
+      <div id="fn-level-bar-wrap"><div id="fn-level-bar"></div></div>
+    </header>
+
+    <!-- Game area -->
+    <div id="fn-game-area">
+      <!-- Game Canvas -->
+      <canvas id="fn-canvas"></canvas>
+
+      <!-- Level up toast -->
+      <div id="fn-lvlup"></div>
+
+      <!-- Countdown -->
+      <div id="fn-countdown">
+        <div id="fn-countdown-num">3</div>
+        <div id="fn-countdown-label">Bersiap...</div>
+      <!-- Game Over / Win -->
+      <div id="fn-overlay">
+        <div class="fn-overlay-title" id="fn-overlay-title">GAME OVER</div>
+        <div class="fn-overlay-reason" id="fn-overlay-reason"></div>
+        <div class="fn-overlay-score">Skor akhir: <b id="fn-overlay-score">0</b></div>
+        <div class="fn-overlay-btns">
+          <button class="fn-btn primary" id="fn-btn-restart">Main Lagi</button>
+          <button class="fn-btn ghost" id="fn-btn-home2">Home</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" crossorigin="anonymous"></script>
 
   <script src="script.js"></script>
+  <script src="fruit_ninja.js"></script>
   <script>lucide.createIcons();</script>
 </body>
 </html>

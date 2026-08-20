@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fruit Ninja — MediaPipe Hand Tracking</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a1a;
+      --hud-bg: rgba(0,0,0,0.55);
+      --accent: #ff6b35;
+      --green: #4ade80;
+      --red: #f87171;
+      --yellow: #fbbf24;
+      --blue: #60a5fa;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: var(--bg);
+      color: #fff;
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+    }
+
+    /* ===== SCREENS ===== */
+    .screen { position: absolute; inset: 0; display: none; }
+    .screen.active { display: flex; }
+
+    /* ===== LANDING ===== */
+    #landing {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(ellipse at 30% 40%, #1a0533 0%, #0a0a1a 70%);
+      gap: 24px;
+    }
+    .landing-title {
+      font-size: clamp(2.5rem, 8vw, 5rem);
+      font-weight: 900;
+      background: linear-gradient(135deg, #ff6b35, #fbbf24, #ff6b35);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-align: center;
+      letter-spacing: -1px;
+      filter: drop-shadow(0 0 30px rgba(255,107,53,0.4));
+    }
+    .landing-sub {
+      color: rgba(255,255,255,0.6);
+      font-size: 1rem;
+      text-align: center;
+      max-width: 380px;
+    }
+    .landing-sub b { color: #fbbf24; }
+    .btn-start {
+      padding: 14px 48px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      font-family: 'Poppins', sans-serif;
+      border: none;
+      border-radius: 50px;
+      background: linear-gradient(135deg, #ff6b35, #fbbf24);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 8px 32px rgba(255,107,53,0.4);
+      transition: transform .15s, box-shadow .15s;
+    }
+    .btn-start:hover { transform: scale(1.06); box-shadow: 0 12px 40px rgba(255,107,53,0.55); }
+    .back-btn {
+      position: absolute; top: 16px; left: 16px;
+      background: var(--hud-bg); border: none; color: #fff;
+      border-radius: 50%; width: 40px; height: 40px;
+      font-size: 1.2rem; cursor: pointer; display: flex;
+      align-items: center; justify-content: center;
+      backdrop-filter: blur(8px);
+      transition: background .15s;
+    }
+    .back-btn:hover { background: rgba(255,255,255,0.15); }
+    .level-info {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      max-width: 420px;
+      width: 90%;
+    }
+    .lvl-badge {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 6px 4px;
+      text-align: center;
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.5);
+    }
+    .lvl-badge b { display: block; color: #fbbf24; font-size: 0.85rem; }
+
+    /* ===== GAME ===== */
+    #game { flex-direction: column; }
+
+    /* HUD */
+    .hud {
+      position: absolute; top: 0; left: 0; right: 0;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.7), transparent);
+      z-index: 10;
+      pointer-events: none;
+    }
+    .hud-lives { display: flex; gap: 6px; }
+    .heart { font-size: 1.5rem; transition: transform .3s; }
+    .heart.lost { opacity: 0.2; filter: grayscale(1); transform: scale(0.8); }
+    .hud-score { font-size: 1.4rem; font-weight: 900; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.5); }
+    .hud-score span { color: #fbbf24; }
+    .hud-level {
+      margin-left: auto;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: rgba(255,255,255,0.7);
+    }
+    .hud-level b { color: #60a5fa; font-size: 1.1rem; }
+    .level-bar-wrap {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 3px;
+      background: rgba(255,255,255,0.1);
+    }
+    .level-bar { height: 100%; background: linear-gradient(90deg,#60a5fa,#a78bfa); width: 0%; transition: width .4s ease; }
+
+    /* Canvas */
+    #gameCanvas {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      cursor: none;
+    }
+
+    /* Webcam */
+    #webcamWrap {
+      position: absolute;
+      bottom: 16px; right: 16px;
+      width: 180px; height: 135px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.15);
+      z-index: 20;
+      display: none;
+    }
+    #webcamWrap.active { display: block; }
+    #webcamVideo { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    #webcamOverlayCanvas { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); }
+
+    /* Webcam toggle btn */
+    #btnWebcam {
+      position: absolute; bottom: 16px; left: 16px;
+      z-index: 20;
+      background: var(--hud-bg);
+      border: 2px solid rgba(255,255,255,0.15);
+      color: #fff;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.8rem;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: background .15s;
+      pointer-events: all;
+    }
+    #btnWebcam:hover { background: rgba(255,255,255,0.12); }
+    #btnWebcam.on { border-color: #4ade80; color: #4ade80; }
+
+    /* Level up toast */
+    .lvlup-toast {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: clamp(2rem, 6vw, 4rem);
+      font-weight: 900;
+      color: #fbbf24;
+      text-shadow: 0 0 40px rgba(251,191,36,0.8);
+      z-index: 50;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .3s;
+    }
+
+    /* Game over overlay */
+    #gameOverlay {
+      position: absolute; inset: 0;
+      background: rgba(0,0,0,0.85);
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+    #gameOverlay.show { display: flex; }
+    .overlay-title {
+      font-size: clamp(2rem, 7vw, 4.5rem);
+      font-weight: 900;
+    }
+    .overlay-title.gameover { color: #f87171; text-shadow: 0 0 40px rgba(248,113,113,0.7); }
+    .overlay-title.win { color: #4ade80; text-shadow: 0 0 40px rgba(74,222,128,0.7); }
+    .overlay-score { font-size: 1.2rem; color: rgba(255,255,255,0.7); }
+    .overlay-score b { color: #fbbf24; font-size: 1.6rem; }
+    .overlay-reason { font-size: 0.95rem; color: rgba(255,255,255,0.45); }
+    .overlay-btns { display: flex; gap: 12px; margin-top: 8px; }
+    .btn-overlay {
+      padding: 12px 32px;
+      border: none; border-radius: 50px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.95rem; font-weight: 700;
+      cursor: pointer;
+      transition: transform .15s;
+    }
+    .btn-overlay:hover { transform: scale(1.05); }
+    .btn-overlay.primary { background: linear-gradient(135deg,#ff6b35,#fbbf24); color: #fff; }
+    .btn-overlay.ghost {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: rgba(255,255,255,0.8);
+    }
+  </style>
+</head>
+<body>
+
+<!-- LANDING -->
+<section id="landing" class="screen active">
+  <div class="landing-title">Fruit Ninja</div>
+  <p class="landing-sub">
+    Slash buah dengan <b>jari telunjuk</b> via webcam atau <b>mouse</b>.<br>
+    Jangan kena bom! 3 nyawa, 10 level.
+  </p>
+  <button class="btn-start" id="btnPlay">Mulai Main</button>
+  <div class="level-info" id="levelInfo"></div>
+</section>
+
+<!-- GAME -->
+<section id="game" class="screen">
+  <button class="back-btn" id="btnBack">&#8592;</button>
+
+  <!-- HUD -->
+  <div class="hud">
+    <div class="hud-lives" id="hudLives"></div>
+    <div class="hud-score">Score: <span id="hudScore">0</span></div>
+    <div class="hud-level">Level <b id="hudLevel">1</b> / 10</div>
+    <div class="level-bar-wrap"><div class="level-bar" id="levelBar"></div></div>
+  </div>
+
+  <!-- Main Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Webcam -->
+  <div id="webcamWrap">
+    <video id="webcamVideo" autoplay playsinline muted></video>
+    <canvas id="webcamOverlayCanvas"></canvas>
+  </div>
+
+  <button id="btnWebcam">✋ Webcam OFF</button>
+  <div class="lvlup-toast" id="lvlupToast">LEVEL UP!</div>
+
+  <!-- Game Over / Win overlay -->
+  <div id="gameOverlay">
+    <div class="overlay-title" id="overlayTitle">GAME OVER</div>
+    <div class="overlay-reason" id="overlayReason"></div>
+    <div class="overlay-score">Skor akhir: <b id="overlayScore">0</b></div>
+    <div class="overlay-btns">
+      <button class="btn-overlay primary" id="btnRestart">Main Lagi</button>
+      <button class="btn-overlay ghost" id="btnHome">Home</button>
+    </div>
+  </div>
+</section>
+
+<!-- MediaPipe -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" crossorigin="anonymous"></script>
+
+<script>
+// ============================================================
+// LEVEL CONFIG — 10 levels
+// score needed to reach next level, spawnRate(ms), maxObjs, bombChance(0-1), speedMult
+// ============================================================
+const LEVELS = [
+  { scoreNeeded:  0, spawnMs: 1600, max:  6, bombChance: 0.08, speed: 1.0 }, // 1
+  { scoreNeeded: 10, spawnMs: 1450, max:  7, bombChance: 0.10, speed: 1.1 }, // 2
+  { scoreNeeded: 25, spawnMs: 1300, max:  8, bombChance: 0.12, speed: 1.2 }, // 3
+  { scoreNeeded: 45, spawnMs: 1150, max:  9, bombChance: 0.14, speed: 1.3 }, // 4
+  { scoreNeeded: 70, spawnMs: 1000, max: 10, bombChance: 0.16, speed: 1.4 }, // 5
+  { scoreNeeded:100, spawnMs:  880, max: 11, bombChance: 0.18, speed: 1.5 }, // 6
+  { scoreNeeded:135, spawnMs:  780, max: 12, bombChance: 0.20, speed: 1.65 }, // 7
+  { scoreNeeded:175, spawnMs:  680, max: 13, bombChance: 0.22, speed: 1.8 }, // 8
+  { scoreNeeded:220, spawnMs:  580, max: 14, bombChance: 0.25, speed: 2.0 }, // 9
+  { scoreNeeded:270, spawnMs:  500, max: 15, bombChance: 0.28, speed: 2.2 }, // 10 — final
+];
+const WIN_SCORE = 330; // beat level 10
+
+// Fruits (emoji + color pairs for slice effect)
+const FRUITS = [
+  { emoji: '🍉', color: '#f87171', inner: '#4ade80' },
+  { emoji: '🍊', color: '#fb923c', inner: '#fde68a' },
+  { emoji: '🍋', color: '#fbbf24', inner: '#fef9c3' },
+  { emoji: '🍇', color: '#a78bfa', inner: '#ddd6fe' },
+  { emoji: '🍓', color: '#f43f5e', inner: '#fecdd3' },
+  { emoji: '🥝', color: '#4ade80', inner: '#d9f99d' },
+  { emoji: '🍍', color: '#fbbf24', inner: '#fef08a' },
+  { emoji: '🥭', color: '#fb923c', inner: '#fef3c7' },
+  { emoji: '🍑', color: '#f97316', inner: '#fde68a' },
+  { emoji: '🫐', color: '#818cf8', inner: '#e0e7ff' },
+];
+
+// ============================================================
+// DOM
+// ============================================================
+const landingEl   = document.getElementById('landing');
+const gameEl      = document.getElementById('game');
+const canvas      = document.getElementById('gameCanvas');
+const ctx         = canvas.getContext('2d');
+const hudScore    = document.getElementById('hudScore');
+const hudLevel    = document.getElementById('hudLevel');
+const hudLives    = document.getElementById('hudLives');
+const levelBar    = document.getElementById('levelBar');
+const lvlupToast  = document.getElementById('lvlupToast');
+const gameOverlay = document.getElementById('gameOverlay');
+const overlayTitle= document.getElementById('overlayTitle');
+const overlayReason=document.getElementById('overlayReason');
+const overlayScore= document.getElementById('overlayScore');
+const btnPlay     = document.getElementById('btnPlay');
+const btnBack     = document.getElementById('btnBack');
+const btnRestart  = document.getElementById('btnRestart');
+const btnHome     = document.getElementById('btnHome');
+const btnWebcam   = document.getElementById('btnWebcam');
+const webcamWrap  = document.getElementById('webcamWrap');
+const webcamVideo = document.getElementById('webcamVideo');
+const wcOverlay   = document.getElementById('webcamOverlayCanvas');
+const wcCtx       = wcOverlay.getContext('2d');
+
+// ============================================================
+// GAME STATE
+// ============================================================
+let state = 'landing'; // landing | playing | over
+let score = 0;
+let lives = 3;
+let level = 1;
+let objects = [];       // {x,y,vx,vy,r,fruit|null,sliced,dead,rot,rotV,particles}
+let particles = [];     // splash particles
+let slashTrail = [];    // [{x,y,t}]
+let spawnTimer = null;
+let animId = null;
+let lastTime = 0;
+let webcamOn = false;
+let mpCamera = null;
+let fingerPos = null;   // {x,y} from MediaPipe (canvas coords)
+
+// ============================================================
+// LEVEL INFO on landing
+// ============================================================
+(function buildLevelInfo() {
+  const el = document.getElementById('levelInfo');
+  LEVELS.forEach((l, i) => {
+    const d = document.createElement('div');
+    d.className = 'lvl-badge';
+    d.innerHTML = `<b>Lv${i+1}</b>${Math.round(l.bombChance*100)}% bom`;
+    el.appendChild(d);
+  });
+})();
+
+// ============================================================
+// RESIZE
+// ============================================================
+function resize() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+  wcOverlay.width  = webcamWrap.offsetWidth;
+  wcOverlay.height = webcamWrap.offsetHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ============================================================
+// START / RESTART
+// ============================================================
+function startGame() {
+  score = 0; lives = 3; level = 1;
+  objects = []; particles = []; slashTrail = [];
+  updateHUD();
+  gameOverlay.classList.remove('show');
+  landingEl.classList.remove('active');
+  gameEl.classList.add('active');
+  state = 'playing';
+  scheduleSpawn();
+  lastTime = performance.now();
+  animId = requestAnimationFrame(loop);
+}
+
+function endGame(reason) {
+  state = 'over';
+  clearTimeout(spawnTimer);
+  overlayTitle.textContent  = reason === 'win' ? '🏆 MENANG!' : '💥 GAME OVER';
+  overlayTitle.className    = 'overlay-title ' + (reason === 'win' ? 'win' : 'gameover');
+  overlayReason.textContent = reason === 'bomb' ? 'Kamu kena bom!'
+                            : reason === 'lives'? 'Nyawa habis!'
+                            : reason === 'win'  ? 'Kamu menyelesaikan semua level!'
+                            : '';
+  overlayScore.textContent  = score;
+  gameOverlay.classList.add('show');
+}
+
+function goHome() {
+  state = 'landing';
+  clearTimeout(spawnTimer);
+  cancelAnimationFrame(animId);
+  objects = []; particles = []; slashTrail = [];
+  gameEl.classList.remove('active');
+  landingEl.classList.add('active');
+}
+
+btnPlay.addEventListener('click', startGame);
+btnRestart.addEventListener('click', startGame);
+btnBack.addEventListener('click', goHome);
+btnHome.addEventListener('click', goHome);
+
+// ============================================================
+// SPAWN
+// ============================================================
+function getLevelCfg() { return LEVELS[Math.min(level - 1, LEVELS.length - 1)]; }
+
+function spawnObject() {
+  if (state !== 'playing') return;
+  const cfg = getLevelCfg();
+  if (objects.filter(o => !o.dead).length >= cfg.max) { scheduleSpawn(); return; }
+
+  const isBomb = Math.random() < cfg.bombChance;
+  const fruit  = isBomb ? null : FRUITS[Math.floor(Math.random() * FRUITS.length)];
+  const r      = isBomb ? 30 : 28 + Math.random() * 14;
+  const x      = r + Math.random() * (canvas.width - r * 2);
+  const spd    = cfg.speed;
+  // arc-like throw: random upward velocity
+  const vy     = -(7 + Math.random() * 7) * spd;
+  const vx     = (Math.random() - 0.5) * 4 * spd;
+  objects.push({
+    x, y: canvas.height + r,
+    vx, vy, r,
+    fruit, isBomb,
+    sliced: false, dead: false,
+    rot: Math.random() * Math.PI * 2,
+    rotV: (Math.random() - 0.5) * 0.12,
+    alpha: 1,
+    // for slice halves
+    halves: null,
+  });
+  scheduleSpawn();
+}
+
+function scheduleSpawn() {
+  clearTimeout(spawnTimer);
+  if (state !== 'playing') return;
+  const cfg = getLevelCfg();
+  // occasionally double-spawn
+  const delay = cfg.spawnMs * (0.7 + Math.random() * 0.6);
+  spawnTimer = setTimeout(() => {
+    spawnObject();
+    if (Math.random() < 0.3) setTimeout(spawnObject, 200);
+  }, delay);
+}
+
+// ============================================================
+// SLASH DETECTION (trail intersection)
+// ============================================================
+function addSlashPoint(x, y) {
+  const now = performance.now();
+  slashTrail.push({ x, y, t: now });
+  // keep only last 120ms
+  slashTrail = slashTrail.filter(p => now - p.t < 120);
+  if (slashTrail.length < 2) return;
+
+  // check intersection with objects
+  const a = slashTrail[slashTrail.length - 2];
+  const b = slashTrail[slashTrail.length - 1];
+  checkSlash(a, b);
+}
+
+function checkSlash(a, b) {
+  if (state !== 'playing') return;
+  for (const obj of objects) {
+    if (obj.dead || obj.sliced) continue;
+    if (segCircleIntersect(a, b, obj)) {
+      hitObject(obj);
+    }
+  }
+}
+
+function segCircleIntersect(a, b, obj) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const fx = a.x - obj.x, fy = a.y - obj.y;
+  const A = dx*dx + dy*dy;
+  if (A === 0) return Math.hypot(fx, fy) <= obj.r;
+  const B = 2*(fx*dx + fy*dy);
+  const C = fx*fx + fy*fy - obj.r*obj.r;
+  let disc = B*B - 4*A*C;
+  if (disc < 0) return false;
+  disc = Math.sqrt(disc);
+  const t1 = (-B - disc) / (2*A);
+  const t2 = (-B + disc) / (2*A);
+  return (t1 >= 0 && t1 <= 1) || (t2 >= 0 && t2 <= 1);
+}
+
+function hitObject(obj) {
+  if (obj.isBomb) {
+    obj.sliced = true; obj.dead = true;
+    spawnBombParticles(obj);
+    endGame('bomb');
+    return;
+  }
+  obj.sliced = true;
+  spawnSplash(obj);
+  score++;
+  checkLevelUp();
+  updateHUD();
+}
+
+// ============================================================
+// LEVEL UP
+// ============================================================
+function checkLevelUp() {
+  if (level >= 10) {
+    if (score >= WIN_SCORE) { endGame('win'); return; }
+    return;
+  }
+  if (score >= LEVELS[level].scoreNeeded) {
+    level++;
+    updateHUD();
+    showLevelUpToast();
+    clearTimeout(spawnTimer);
+    scheduleSpawn();
+  }
+}
+
+function showLevelUpToast() {
+  lvlupToast.textContent = level > 10 ? '🏆 MAX LEVEL!' : `LEVEL ${level}!`;
+  lvlupToast.style.opacity = '1';
+  setTimeout(() => { lvlupToast.style.opacity = '0'; }, 1200);
+}
+
+// ============================================================
+// PARTICLES
+// ============================================================
+function spawnSplash(obj) {
+  const color = obj.fruit.color;
+  const inner = obj.fruit.inner;
+  for (let i = 0; i < 14; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const spd   = 2 + Math.random() * 5;
+    particles.push({
+      x: obj.x, y: obj.y,
+      vx: Math.cos(angle) * spd,
+      vy: Math.sin(angle) * spd - 2,
+      r: 3 + Math.random() * 5,
+      color: Math.random() < 0.5 ? color : inner,
+      alpha: 1, life: 0.6 + Math.random() * 0.4,
+    });
+  }
+  // slice halves visual
+  obj.halves = [
+    { ox: -0.4, oy: -0.2, vx: -2.5, vy: -1 },
+    { ox:  0.4, oy:  0.2, vx:  2.5, vy: -1 },
+  ];
+  obj.halfAlpha = 1;
+}
+
+function spawnBombParticles(obj) {
+  for (let i = 0; i < 24; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const spd   = 3 + Math.random() * 8;
+    particles.push({
+      x: obj.x, y: obj.y,
+      vx: Math.cos(angle) * spd,
+      vy: Math.sin(angle) * spd - 3,
+      r: 4 + Math.random() * 6,
+      color: Math.random() < 0.5 ? '#f87171' : '#fbbf24',
+      alpha: 1, life: 0.8 + Math.random() * 0.5,
+    });
+  }
+}
+
+// ============================================================
+// UPDATE HUD
+// ============================================================
+function updateHUD() {
+  hudScore.textContent = score;
+  hudLevel.textContent = Math.min(level, 10);
+  // hearts
+  hudLives.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const h = document.createElement('span');
+    h.className = 'heart' + (i >= lives ? ' lost' : '');
+    h.textContent = '❤️';
+    hudLives.appendChild(h);
+  }
+  // level bar
+  const cfg = getLevelCfg();
+  const nextCfg = LEVELS[Math.min(level, LEVELS.length - 1)];
+  const needed  = level < 10 ? nextCfg.scoreNeeded : WIN_SCORE;
+  const prev    = cfg.scoreNeeded;
+  const pct     = level >= 10
+    ? Math.min(100, ((score - prev) / (WIN_SCORE - prev)) * 100)
+    : Math.min(100, ((score - prev) / (needed - prev)) * 100);
+  levelBar.style.width = Math.max(0, pct) + '%';
+}
+
+// ============================================================
+// MAIN LOOP
+// ============================================================
+function loop(now) {
+  if (state !== 'playing') return;
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // background gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  grad.addColorStop(0, '#0d0d1f');
+  grad.addColorStop(1, '#1a0533');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  updateObjects(dt);
+  updateParticles(dt);
+  drawObjects();
+  drawParticles();
+  drawSlashTrail();
+  drawFingerCursor();
+
+  animId = requestAnimationFrame(loop);
+}
+
+const GRAVITY = 900;
+
+function updateObjects(dt) {
+  for (const obj of objects) {
+    if (obj.dead) continue;
+    obj.vy += GRAVITY * dt;
+    obj.x  += obj.vx * dt * 60 * 0.016;
+    obj.y  += obj.vy * dt * 60 * 0.016;
+    obj.rot += obj.rotV;
+
+    if (obj.sliced) {
+      if (obj.halves) {
+        for (const h of obj.halves) { h.ox += h.vx * dt * 60 * 0.016; h.oy += h.vy * dt * 60 * 0.016; h.vy += 3; }
+      }
+      obj.halfAlpha = (obj.halfAlpha ?? 1) - dt * 1.5;
+      if (obj.halfAlpha <= 0) obj.dead = true;
+      continue;
+    }
+
+    // fell off bottom → lose life
+    if (obj.y > canvas.height + obj.r + 20) {
+      obj.dead = true;
+      if (!obj.isBomb) {
+        lives--;
+        updateHUD();
+        if (lives <= 0) { endGame('lives'); return; }
+        // red flash
+        flashScreen('#f87171');
+      }
+    }
+  }
+  objects = objects.filter(o => !o.dead || o.sliced && (o.halfAlpha ?? 0) > 0);
+}
+
+function updateParticles(dt) {
+  for (const p of particles) {
+    p.x += p.vx * dt * 60 * 0.016;
+    p.y += p.vy * dt * 60 * 0.016;
+    p.vy += 200 * dt;
+    p.life -= dt;
+    p.alpha = Math.max(0, p.life / 1.0);
+  }
+  particles = particles.filter(p => p.life > 0);
+}
+
+// Screen flash
+let flashAlpha = 0, flashColor = '#f87171';
+function flashScreen(color) { flashColor = color; flashAlpha = 0.4; }
+
+function drawObjects() {
+  for (const obj of objects) {
+    ctx.save();
+    ctx.translate(obj.x, obj.y);
+
+    if (obj.sliced && obj.halves) {
+      const a = obj.halfAlpha ?? 1;
+      ctx.globalAlpha = a;
+      // draw two halves offset
+      obj.halves.forEach((h, i) => {
+        ctx.save();
+        ctx.translate(h.ox, h.oy);
+        ctx.rotate(obj.rot + (i === 0 ? -0.3 : 0.3));
+        drawFruitOrBomb(ctx, obj, true, i);
+        ctx.restore();
+      });
+    } else if (!obj.sliced) {
+      ctx.rotate(obj.rot);
+      drawFruitOrBomb(ctx, obj, false, -1);
+    }
+
+    ctx.restore();
+  }
+
+  // Flash overlay
+  if (flashAlpha > 0) {
+    ctx.fillStyle = flashColor;
+    ctx.globalAlpha = flashAlpha;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalAlpha = 1;
+    flashAlpha -= 0.04;
+  }
+}
+
+function drawFruitOrBomb(c, obj, half, halfIdx) {
+  const r = obj.r;
+  if (obj.isBomb) {
+    // Bomb
+    c.globalAlpha = (c.globalAlpha ?? 1);
+    // body
+    c.beginPath();
+    c.arc(0, 0, r, 0, Math.PI * 2);
+    const bg = c.createRadialGradient(-r*0.3, -r*0.3, r*0.1, 0, 0, r);
+    bg.addColorStop(0, '#555');
+    bg.addColorStop(1, '#111');
+    c.fillStyle = bg;
+    c.fill();
+    // fuse
+    c.strokeStyle = '#fbbf24'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(0, -r); c.bezierCurveTo(r*0.5, -r*1.4, r*0.8, -r*1.1, r*0.6, -r*1.6); c.stroke();
+    // spark
+    c.fillStyle = '#fbbf24';
+    c.beginPath(); c.arc(r*0.6, -r*1.6, 4, 0, Math.PI*2); c.fill();
+    // skull
+    c.fillStyle = 'rgba(255,255,255,0.7)';
+    c.font = `${r}px serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('💣', 0, 2);
+  } else {
+    // Fruit
+    c.save();
+    if (half) {
+      // clip half circle
+      c.beginPath();
+      if (halfIdx === 0) c.arc(0, 0, r * 1.05, Math.PI * 0.1, Math.PI * 1.1);
+      else               c.arc(0, 0, r * 1.05, Math.PI * 1.1, Math.PI * 2.1);
+      c.closePath();
+      c.clip();
+    }
+    // shadow
+    const sg = c.createRadialGradient(0, r*0.2, r*0.5, 0, 0, r);
+    sg.addColorStop(0, 'rgba(0,0,0,0.4)');
+    sg.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = sg; c.beginPath(); c.arc(0, 0, r, 0, Math.PI*2); c.fill();
+
+    c.font = `${r * 1.7}px serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(obj.fruit.emoji, 0, 2);
+    c.restore();
+  }
+}
+
+function drawParticles() {
+  for (const p of particles) {
+    ctx.globalAlpha = p.alpha;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawSlashTrail() {
+  if (slashTrail.length < 2) return;
+  const now = performance.now();
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (let i = 1; i < slashTrail.length; i++) {
+    const a = slashTrail[i - 1], b = slashTrail[i];
+    const age  = (now - b.t) / 120;
+    const fade = 1 - age;
+    const w    = (1 - i / slashTrail.length) * 12 + 2;
+    ctx.strokeStyle = `rgba(255,255,255,${fade * 0.85})`;
+    ctx.lineWidth   = w;
+    ctx.shadowColor = '#fff';
+    ctx.shadowBlur  = 8;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawFingerCursor() {
+  const pos = fingerPos || mousePos;
+  if (!pos) return;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 2;
+  ctx.shadowColor = '#fff';
+  ctx.shadowBlur  = 10;
+  ctx.beginPath();
+  ctx.arc(pos.x, pos.y, 10, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ============================================================
+// MOUSE INPUT (fallback)
+// ============================================================
+let mousePos = null;
+let mouseDown = false;
+
+canvas.addEventListener('mousemove', e => {
+  mousePos = { x: e.clientX, y: e.clientY };
+  if (mouseDown) addSlashPoint(e.clientX, e.clientY);
+});
+canvas.addEventListener('mousedown', e => { mouseDown = true; addSlashPoint(e.clientX, e.clientY); });
+canvas.addEventListener('mouseup',   () => { mouseDown = false; });
+// touch support
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const t = e.touches[0];
+  mousePos = { x: t.clientX, y: t.clientY };
+  addSlashPoint(t.clientX, t.clientY);
+}, { passive: false });
+canvas.addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  addSlashPoint(t.clientX, t.clientY);
+});
+
+// ============================================================
+// MEDIAPIPE
+// ============================================================
+let handsModel = null;
+
+btnWebcam.addEventListener('click', async () => {
+  if (!webcamOn) {
+    await startWebcam();
+  } else {
+    stopWebcam();
+  }
+});
+
+async function startWebcam() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+    webcamVideo.srcObject = stream;
+    await webcamVideo.play();
+    webcamWrap.classList.add('active');
+    btnWebcam.textContent = '✋ Webcam ON';
+    btnWebcam.classList.add('on');
+    webcamOn = true;
+
+    if (!handsModel) {
+      handsModel = new Hands({
+        locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}`
+      });
+      handsModel.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.7, minTrackingConfidence: 0.6 });
+      handsModel.onResults(onHandResults);
+    }
+
+    mpCamera = new Camera(webcamVideo, {
+      onFrame: async () => { await handsModel.send({ image: webcamVideo }); },
+      width: 640, height: 480,
+    });
+    mpCamera.start();
+  } catch(e) {
+    alert('Webcam tidak bisa diakses: ' + e.message);
+  }
+}
+
+function stopWebcam() {
+  if (mpCamera) { mpCamera.stop(); mpCamera = null; }
+  const stream = webcamVideo.srcObject;
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  webcamVideo.srcObject = null;
+  webcamWrap.classList.remove('active');
+  btnWebcam.textContent = '✋ Webcam OFF';
+  btnWebcam.classList.remove('on');
+  webcamOn = false;
+  fingerPos = null;
+}
+
+function onHandResults(results) {
+  wcCtx.clearRect(0, 0, wcOverlay.width, wcOverlay.height);
+  if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
+    fingerPos = null;
+    return;
+  }
+  const lm = results.multiHandLandmarks[0];
+  // index finger tip = landmark 8
+  // mirror: x is already mirrored by video transform
+  const tip = lm[8];
+
+  // map to canvas coords (video is mirrored via CSS scaleX(-1), so flip x back)
+  const cx = (1 - tip.x) * canvas.width;
+  const cy = tip.y * canvas.height;
+  fingerPos = { x: cx, y: cy };
+
+  // draw dot on webcam overlay
+  const wx = tip.x * wcOverlay.width;
+  const wy = tip.y * wcOverlay.height;
+  wcCtx.fillStyle = '#fbbf24';
+  wcCtx.beginPath();
+  wcCtx.arc(wx, wy, 6, 0, Math.PI * 2);
+  wcCtx.fill();
+
+  if (state === 'playing') addSlashPoint(cx, cy);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+updateHUD();
+</script>
+</body>
+</html>
