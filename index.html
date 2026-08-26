@@ -23,47 +23,59 @@
   </div>
 
   <section id="landing-screen" class="screen active">
-    <button class="icon-btn btn-theme landing-theme-btn" title="Toggle Light/Dark Mode">
-      <i data-lucide="moon" class="icon-theme-dark"></i>
-      <i data-lucide="sun" class="icon-theme-light" style="display:none"></i>
-    </button>
+    <div class="landing-header">
+      <div class="landing-brand">
+        <span class="brand-badge">
+          <span class="badge-dot"></span>
+          Hand-Tracking v2.0
+        </span>
+      </div>
+      <button class="icon-btn btn-theme landing-theme-btn" title="Toggle Light/Dark Mode">
+        <i data-lucide="moon" class="icon-theme-dark"></i>
+        <i data-lucide="sun" class="icon-theme-light" style="display:none"></i>
+      </button>
+    </div>
+
     <div class="landing-content">
-      <div class="logo-badge">
-        <span class="badge-dot"></span>
-        Hand Tracking Powered
+      <div class="hero-badge">
+        <i data-lucide="sparkles" style="width:14px;height:14px;color:var(--accent-4)"></i>
+        <span>Interaktif &amp; Real-time Computer Vision</span>
       </div>
 
       <h1 class="hero-title">
-        <span class="word w1">Pilih</span>
-        <span class="word w2 gradient-text">Mode</span>
+        <span class="word w1">Game &amp; Media</span>
+        <span class="word w2 gradient-text">Hub</span>
       </h1>
 
       <p class="hero-sub">
-        Gunakan <b>jari tangan</b> via webcam (MediaPipe) untuk bermain puzzle atau foto bareng teman dengan efek keren.
+        Mainkan game puzzle cerdas, potong buah seru, atau abadikan momen seru dengan <b>gesture jari webcam (MediaPipe)</b> &amp; mouse secara instan.
       </p>
 
       <div class="dashboard-cards">
 
         <!-- PUZZLE -->
-        <div class="dash-card" id="card-puzzle">
-          <div class="dash-card-icon">
-            <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5">
-              <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>
-            </svg>
+        <div class="dash-card dash-card--purple" id="card-puzzle">
+          <div class="dash-card-glow"></div>
+          <div class="dash-card-top">
+            <div class="dash-card-icon">
+              <i data-lucide="puzzle" style="width:30px;height:30px"></i>
+            </div>
+            <span class="dash-card-pill">Popular</span>
           </div>
           <h2 class="dash-card-title">Puzzle Game</h2>
-          <p class="dash-card-desc">Susun potongan puzzle 4×4 dengan mouse atau gerakan tangan.</p>
+          <p class="dash-card-desc">Susun pecahan gambar grid 4×4 dengan kontrol mouse atau gesture tangan tanpa sentuh.</p>
           <div class="dash-card-tags">
-            <span class="tag">Drag &amp; Drop</span>
-            <span class="tag">Hand Gesture</span>
-            <span class="tag">4×4 Grid</span>
+            <span class="tag"><i data-lucide="hand" style="width:12px;height:12px"></i> Gesture</span>
+            <span class="tag"><i data-lucide="grid" style="width:12px;height:12px"></i> 4×4 Grid</span>
+            <span class="tag"><i data-lucide="image" style="width:12px;height:12px"></i> Custom Image</span>
           </div>
           <div class="dash-card-actions">
-            <button id="btn-start" class="btn btn-primary">
+            <button id="btn-start" class="btn btn-primary dash-btn-main">
               <span class="btn-label">Mulai Main</span>
               <i data-lucide="arrow-right" class="btn-icon-lucide"></i>
             </button>
-            <button id="btn-upload-landing" class="btn btn-ghost btn-sm">
+            <button id="btn-upload-landing" class="btn btn-ghost btn-sm dash-btn-sub" title="Upload custom gambar">
+              <i data-lucide="upload" style="width:14px;height:14px"></i>
               <span class="btn-label">Upload</span>
             </button>
             <input type="file" id="file-input-landing" accept="image/*" hidden />
@@ -71,22 +83,23 @@
         </div>
 
         <!-- PHOTO BOOTH -->
-        <div class="dash-card" id="card-photobooth">
-          <div class="dash-card-icon dash-card-icon--photo">
-            <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5">
-              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-              <circle cx="12" cy="13" r="4"/>
-            </svg>
+        <div class="dash-card dash-card--pink" id="card-photobooth">
+          <div class="dash-card-glow"></div>
+          <div class="dash-card-top">
+            <div class="dash-card-icon dash-card-icon--photo">
+              <i data-lucide="camera" style="width:30px;height:30px"></i>
+            </div>
+            <span class="dash-card-pill pill-pink">Fun Effect</span>
           </div>
           <h2 class="dash-card-title">Photo Booth</h2>
-          <p class="dash-card-desc">Foto bareng dengan webcam! Acungkan jari <b>V</b> untuk efek blur ikonik.</p>
+          <p class="dash-card-desc">Ambil photostrip estetik dengan webcam! Beri gestur salam damai <b>V</b> untuk blur sinematik &amp; musik.</p>
           <div class="dash-card-tags">
-            <span class="tag tag--pink">V-Blur</span>
-            <span class="tag tag--pink">Webcam Live</span>
-            <span class="tag tag--pink">Capture Foto</span>
+            <span class="tag tag--pink"><i data-lucide="wand-2" style="width:12px;height:12px"></i> V-Blur Magic</span>
+            <span class="tag tag--pink"><i data-lucide="layout" style="width:12px;height:12px"></i> Strip Frame</span>
+            <span class="tag tag--pink"><i data-lucide="download" style="width:12px;height:12px"></i> Export HD</span>
           </div>
           <div class="dash-card-actions">
-            <button id="btn-go-photobooth" class="btn btn-secondary">
+            <button id="btn-go-photobooth" class="btn btn-secondary dash-btn-main">
               <span class="btn-label">Buka Photo Booth</span>
               <i data-lucide="camera" class="btn-icon-lucide"></i>
             </button>
@@ -94,25 +107,47 @@
         </div>
 
         <!-- FRUIT NINJA -->
-        <div class="dash-card" id="card-fruitninja">
-          <div class="dash-card-icon" style="background:rgba(255,107,53,0.15);border-color:rgba(255,107,53,0.3)">
-            <span style="font-size:38px;line-height:1">🍉</span>
+        <div class="dash-card dash-card--orange" id="card-fruitninja">
+          <div class="dash-card-glow"></div>
+          <div class="dash-card-top">
+            <div class="dash-card-icon dash-card-icon--orange">
+              <i data-lucide="swords" style="width:30px;height:30px"></i>
+            </div>
+            <span class="dash-card-pill pill-orange">Arcade</span>
           </div>
           <h2 class="dash-card-title">Fruit Ninja</h2>
-          <p class="dash-card-desc">Slash buah dengan mouse atau jari! Hindari bom, 3 nyawa, 10 level.</p>
+          <p class="dash-card-desc">Tebas buah secepat kilat dengan jari atau kursor! Raih kombo spektakuler dan hindari bom berbahaya.</p>
           <div class="dash-card-tags">
-            <span class="tag" style="background:rgba(255,107,53,0.15);border-color:rgba(255,107,53,0.3);color:#ff9a6c">Mouse / Touch</span>
-            <span class="tag" style="background:rgba(255,107,53,0.15);border-color:rgba(255,107,53,0.3);color:#ff9a6c">10 Level</span>
-            <span class="tag" style="background:rgba(255,107,53,0.15);border-color:rgba(255,107,53,0.3);color:#ff9a6c">Bomb Dodge</span>
+            <span class="tag tag--orange"><i data-lucide="zap" style="width:12px;height:12px"></i> Fast Slash</span>
+            <span class="tag tag--orange"><i data-lucide="flame" style="width:12px;height:12px"></i> 10 Levels</span>
+            <span class="tag tag--orange"><i data-lucide="bomb" style="width:12px;height:12px"></i> Bomb Dodge</span>
           </div>
           <div class="dash-card-actions">
-            <button id="btn-go-fruitninja" class="btn btn-primary" style="background:linear-gradient(135deg,#ff6b35,#fbbf24);border:none;box-shadow:0 4px 16px rgba(255,107,53,0.35)">
+            <button id="btn-go-fruitninja" class="btn btn-orange dash-btn-main">
               <span class="btn-label">Main Sekarang</span>
               <i data-lucide="zap" class="btn-icon-lucide"></i>
             </button>
           </div>
         </div>
 
+      </div>
+
+      <!-- Quick Feature Stats Banner -->
+      <div class="landing-footer-features">
+        <div class="feature-item">
+          <i data-lucide="cpu"></i>
+          <span>WebAssembly &amp; WebGL Acceleration</span>
+        </div>
+        <div class="feature-divider"></div>
+        <div class="feature-item">
+          <i data-lucide="shield-check"></i>
+          <span>100% Client-side &amp; Privacy Safe</span>
+        </div>
+        <div class="feature-divider"></div>
+        <div class="feature-item">
+          <i data-lucide="smartphone"></i>
+          <span>Mouse, Touch &amp; Webcam Responsive</span>
+        </div>
       </div>
     </div>
   </section>

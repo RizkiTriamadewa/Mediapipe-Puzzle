@@ -136,6 +136,7 @@
       resetGameState();
       // stop fruit ninja if running
       if (window.fnStop) window.fnStop();
+      if (window.lucide) window.lucide.createIcons();
     }
   }
 
